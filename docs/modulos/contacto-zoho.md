@@ -8,7 +8,7 @@ Con el servidor detenido, actualiza la rama e instala las migraciones:
 
 ```bat
 call .venv\Scripts\activate.bat
-python -m pip install -r requirements-web.txt
+python -m pip install -r requirements.txt
 python manage.py migrate --database=central --settings=esquema_multiempresa.migracion
 python manage.py runserver 127.0.0.1:8000 --settings=esquema_multiempresa.web
 ```

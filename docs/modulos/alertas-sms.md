@@ -118,7 +118,7 @@ En CMD de Windows, dentro del repositorio:
 
 ```bat
 call .venv\Scripts\activate.bat
-python -m pip install -r requirements-web.txt
+python -m pip install -r requirements.txt
 set "SS_TEST_POSTGRES="
 python manage.py check --settings=esquema_multiempresa.testing
 python manage.py test --settings=config.settings.testing

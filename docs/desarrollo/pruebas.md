@@ -16,7 +16,7 @@ Las pruebas crean sus propias bases desechables y simulan proveedores externos. 
 
 ## Django sin conexión a Neon
 
-Desde CMD, con el entorno virtual activado y requirements-web.txt instalado:
+Desde CMD, con el entorno virtual activado y requirements.txt instalado:
 
 ~~~bat
 set "SS_TEST_POSTGRES="
@@ -48,7 +48,7 @@ El [README de la suite JavaScript](../../tests/js/README.md) explica su cobertur
 Con Chrome instalado:
 
 ~~~bat
-python -m pip install selenium==4.52.0
+python -m pip install -r requirements.txt
 set "SS_TEST_POSTGRES="
 python manage.py test apps.core.selenium_suite --settings=config.settings.testing --verbosity 2
 python manage.py test esquema_multiempresa.selenium_suite --settings=esquema_multiempresa.testing --verbosity 2

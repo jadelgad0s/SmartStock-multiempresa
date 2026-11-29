@@ -16,7 +16,7 @@ import zlib
 
 def variables_locales():
     variables = {}
-    for linea in Path('.env.docker.local').read_text().splitlines():
+    for linea in Path('.env').read_text().splitlines():
         if linea.strip() and not linea.lstrip().startswith('#'):
             clave, valor = linea.split('=', 1)
             variables[clave.strip()] = valor.strip().strip('"\'')

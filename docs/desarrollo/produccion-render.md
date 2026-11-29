@@ -106,7 +106,7 @@ El perfil nuevo no importa local_settings.py, no deriva las conexiones de una so
 
 ## Variables privadas y parámetros
 
-La [plantilla de producción](../../.env.multiempresa.production.example) contiene los nombres y valores públicos, sin credenciales. Completa las variables del nuevo servicio desde Environment en Render.
+La [plantilla de producción](../../.env.example) contiene los nombres y valores públicos, sin credenciales. Completa las variables del nuevo servicio desde Environment en Render.
 
 | Variable | Valor que se prepara |
 | --- | --- |

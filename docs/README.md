@@ -9,6 +9,7 @@ El [recorrido de revisión académica](presentacion.md) relaciona las funciones 
 | Documento | Para qué sirve |
 | --- | --- |
 | [Arquitectura y organización](desarrollo/arquitectura.md) | Relación entre las carpetas, el servidor y las bases de cada empresa. |
+| [Configuración y dependencias](desarrollo/configuracion.md) | Un único .env privado por instalación, su plantilla y requirements.txt. |
 | [Instalación multiempresa](desarrollo/multiempresa.md) | Python, archivos privados, Neon, preparación y accesos locales. |
 | [Producción en Render](desarrollo/produccion-render.md) | Perfil público, variables, HTTPS, almacenamiento externo y comandos de despliegue. |
 | [Cambio del dominio oficial](desarrollo/cambio-dominio.md) | Preparación, traslado desde el servidor anterior y reversión con los cupos gratuitos. |

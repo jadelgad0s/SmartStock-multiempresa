@@ -10,7 +10,7 @@ if errorlevel 1 (
 
 python -m venv .venv-desktop || exit /b 1
 set "PY_DESKTOP=.venv-desktop\Scripts\python.exe"
-"%PY_DESKTOP%" -m pip install -r requirements-desktop-build.txt || exit /b 1
+"%PY_DESKTOP%" -m pip install -r requirements.txt || exit /b 1
 "%PY_DESKTOP%" -m PyInstaller --noconfirm --clean --onefile --windowed ^
     --name SmartStock --icon recursos\branding\icono.ico --add-data "recursos:recursos" ^
     --exclude-module django --collect-all webview desktop.py || exit /b 1

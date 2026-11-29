@@ -183,7 +183,7 @@ def main(argv=None) -> int:
     except KeyboardInterrupt:
         print("\nOperación interrumpida.", file=sys.stderr)
     except ImportError:
-        print("Faltan dependencias. Ejecuta: python -m pip install -r requirements-web.txt", file=sys.stderr)
+        print("Faltan dependencias. Ejecuta: python -m pip install -r requirements.txt", file=sys.stderr)
     except Exception as exc:
         from django.core.exceptions import ValidationError
 

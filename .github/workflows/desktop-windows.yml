@@ -8,7 +8,7 @@ on:
       - static/js/password_visibility.js
       - tests/desktop/login.html
       - scripts/build-desktop.cmd
-      - requirements-desktop-build.txt
+      - requirements.txt
       - .github/workflows/desktop-windows.yml
   workflow_dispatch:
 

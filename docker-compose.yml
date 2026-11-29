@@ -5,7 +5,7 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: smartstock
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configura POSTGRES_PASSWORD en .env.docker.local}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configura POSTGRES_PASSWORD en .env}
       POSTGRES_DB: postgres
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -24,12 +24,12 @@ services:
       dockerfile: Dockerfile
     environment:
       DJANGO_SETTINGS_MODULE: esquema_multiempresa.docker
-      SECRET_KEY: ${SECRET_KEY:?Configura SECRET_KEY en .env.docker.local}
+      SECRET_KEY: ${SECRET_KEY:?Configura SECRET_KEY en .env}
       SS_DOCKER_DB_HOST: db
       SS_DOCKER_DB_PORT: "5432"
       SS_DOCKER_DB_USER: smartstock
-      SS_DOCKER_DB_PASSWORD: ${POSTGRES_PASSWORD:?Configura POSTGRES_PASSWORD en .env.docker.local}
-      SS_DOCKER_DEMO_PASSWORD: ${SS_DOCKER_DEMO_PASSWORD:?Configura SS_DOCKER_DEMO_PASSWORD en .env.docker.local}
+      SS_DOCKER_DB_PASSWORD: ${POSTGRES_PASSWORD:?Configura POSTGRES_PASSWORD en .env}
+      SS_DOCKER_DEMO_PASSWORD: ${SS_DOCKER_DEMO_PASSWORD:?Configura SS_DOCKER_DEMO_PASSWORD en .env}
     ports:
       - "127.0.0.1:${SMARTSTOCK_PORT:-8000}:8000"
     volumes:
