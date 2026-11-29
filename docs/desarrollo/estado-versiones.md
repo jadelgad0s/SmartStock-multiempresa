@@ -25,7 +25,7 @@ Esta tabla identifica las propuestas de origen. Sus commits se conservan en el h
 
 El catálogo de una empresa consulta únicamente sus productos registrados. La guía de [códigos de producto](../modulos/codigos-producto.md) describe el alta manual de códigos nuevos y la búsqueda privada. El acceso incluye la identidad de la empresa y la transición después de validar las credenciales.
 
-La [auditoría](../modulos/auditoria.md) incorpora identidad histórica y campos estructurados mediante core.0006; una instalación anterior debe aplicar esa migración en sus tres alias antes de iniciar esta versión. El [rendimiento en Neon](rendimiento-neon.md) utiliza psycopg[pool], incluido en requirements-web.txt.
+La [auditoría](../modulos/auditoria.md) incorpora identidad histórica y campos estructurados mediante core.0006; una instalación anterior debe aplicar esa migración en sus tres alias antes de iniciar esta versión. El [rendimiento en Neon](rendimiento-neon.md) utiliza psycopg[pool], incluido en requirements.txt.
 
 ## Despliegue público comprobado
 

@@ -17,26 +17,25 @@ py -3.13 --version
 if not exist ".venv\Scripts\python.exe" py -3.13 -m venv .venv
 call .venv\Scripts\activate.bat
 python -c "import sys; print(sys.executable)"
-python -m pip install -r requirements-web.txt
+python -m pip install -r requirements.txt
 ```
 
 La ruta de Python debe terminar en `SmartStock-multiempresa\.venv\Scripts\python.exe`.
 
-Django lee su clave local de `.env`. Desde la carpeta de `manage.py`, el siguiente comando agrega una clave aleatoria si falta la línea `SECRET_KEY=` con un valor. Conserva el resto del archivo y guarda la clave directamente en disco.
+Django lee la clave local y la conexión de pruebas desde un único archivo privado `.env`. Crea el archivo a partir de la plantilla si todavía no existe y completa `SS_PRUEBAS_CENTRAL_URL` con la URL directa de `smartstock_central` en la rama `pruebas-multiempresa`, incluidos sus parámetros SSL.
 
 ```bat
-findstr /R /C:"^SECRET_KEY=." ".env" >nul 2>nul || python -c "import secrets; print('\nSECRET_KEY=' + secrets.token_urlsafe(64))" >> ".env"
+if not exist .env copy .env.example .env
+notepad .env
 ```
 
-El segundo archivo privado, `.env.multiempresa.local`, contiene `SS_PRUEBAS_CENTRAL_URL` con la URL directa de `smartstock_central` en la rama `pruebas-multiempresa`, incluidos los parámetros SSL. Crea el archivo a partir del ejemplo y completa el valor en tu editor con la conexión privada de Neon. El ejemplo no contiene credenciales. Si el archivo ya existe, se conserva.
+Si actualizas una instalación anterior, traslada `SS_PRUEBAS_CENTRAL_URL` desde `.env.multiempresa.local` a tu `.env` existente y conserva su `SECRET_KEY`. La [guía de configuración](configuracion.md) explica la transición desde los archivos privados anteriores y las dependencias unificadas.
 
 ```bat
-if not exist ".env.multiempresa.local" copy ".env.multiempresa.example" ".env.multiempresa.local"
-notepad .env.multiempresa.local
 python manage.py check --settings=esquema_multiempresa.migracion
 ```
 
-Ambos archivos están excluidos de Git. Cuando los ajustes cargan correctamente, Django muestra `System check identified no issues`.
+El archivo `.env` está excluido de Git. Las variables del sistema tienen prioridad sobre sus valores. Cuando los ajustes cargan correctamente, Django muestra `System check identified no issues`.
 
 Comprueba el esquema de las tres bases.
 

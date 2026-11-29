@@ -1,9 +1,7 @@
 """Conexiones de lectura a la rama pruebas-multiempresa de SmartStock."""
 
-from pathlib import Path
-
 import dj_database_url
-from decouple import RepositoryEnv
+from decouple import config as leer_entorno
 from django.core.exceptions import ImproperlyConfigured
 from django.db import connections
 
@@ -19,14 +17,14 @@ _HOST_PRUEBAS = 'ep-super-art-b5mcjw76.c-7.us-east-2.aws.neon.tech'
 
 
 def _conexiones_de_prueba():
-    archivo = Path(__file__).with_name('.env.multiempresa.local')
+    mensaje = 'Configura SS_PRUEBAS_CENTRAL_URL en .env junto a manage.py o en el entorno.'
+    url = leer_entorno('SS_PRUEBAS_CENTRAL_URL', default='').strip()
+    if not url:
+        raise ImproperlyConfigured(mensaje)
     try:
-        url = RepositoryEnv(archivo)['SS_PRUEBAS_CENTRAL_URL']
         central = dj_database_url.parse(url)
-    except (OSError, KeyError, ValueError):
-        raise ImproperlyConfigured(
-            'Revisa SS_PRUEBAS_CENTRAL_URL en .env.multiempresa.local junto a manage.py.'
-        ) from None
+    except (KeyError, TypeError, ValueError):
+        raise ImproperlyConfigured(mensaje) from None
 
     if (central['ENGINE'], central['HOST'], central['NAME']) != (
         'django.db.backends.postgresql', _HOST_PRUEBAS, _BASES['central']

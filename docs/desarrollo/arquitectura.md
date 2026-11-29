@@ -46,7 +46,7 @@ Las cuentas internas de SmartStock gestionan la plataforma y las atenciones de s
 | config.settings.testing | Pruebas de las aplicaciones generales. |
 | config.settings.production | Configuración del sitio anterior, con una sola conexión principal. |
 
-El archivo local_settings.py está versionado porque contiene la configuración de consulta del ensayo; lee la conexión privada de .env.multiempresa.local. Las migraciones existentes permanecen dentro de cada aplicación Django para conservar su historial.
+El archivo local_settings.py está versionado porque contiene la configuración de consulta del ensayo; lee SS_PRUEBAS_CENTRAL_URL del archivo privado .env o del entorno. Las migraciones existentes permanecen dentro de cada aplicación Django para conservar su historial.
 
 ## Recorrido para revisar el proyecto
 

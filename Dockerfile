@@ -6,8 +6,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY requirements-web.txt ./
-RUN python -m pip install --no-cache-dir -r requirements-web.txt \
+COPY requirements.txt ./
+RUN python -m pip install --no-cache-dir -r requirements.txt \
     && groupadd --system --gid 10001 smartstock \
     && useradd --system --uid 10001 --gid smartstock --home-dir /app smartstock
 

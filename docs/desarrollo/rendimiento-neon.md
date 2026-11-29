@@ -8,12 +8,12 @@ Detén el servidor y, desde el proyecto en CMD:
 
 ```bat
 call .venv\Scripts\activate.bat
-python -m pip install -r requirements-web.txt
+python -m pip install -r requirements.txt
 python manage.py check --settings=esquema_multiempresa.web
 python manage.py runserver 127.0.0.1:8000 --settings=esquema_multiempresa.web
 ```
 
-La dependencia `psycopg[pool]` está incluida en requirements-web.txt; por eso es necesario actualizar los requisitos. La optimización de conexiones no requiere una migración propia. La versión consolidada incluye core.0006 de auditoría: sigue la [guía de actualización](../modulos/auditoria.md) antes de iniciar una instalación anterior.
+La dependencia `psycopg[pool]` está incluida en requirements.txt; por eso es necesario actualizar los requisitos. La optimización de conexiones no requiere una migración propia. La versión consolidada incluye core.0006 de auditoría: sigue la [guía de actualización](../modulos/auditoria.md) antes de iniciar una instalación anterior.
 
 ## Qué se optimiza
 

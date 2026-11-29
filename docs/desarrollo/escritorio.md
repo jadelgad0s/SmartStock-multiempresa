@@ -27,7 +27,7 @@ En Windows con Python 3.13.7 de 64 bits:
 scripts\build-desktop.cmd
 ~~~
 
-El script crea .venv-desktop, instala requirements-desktop-build.txt y genera dist\SmartStock.exe. Los archivos temporales y el ejecutable están excluidos de Git.
+El script crea .venv-desktop, instala requirements.txt y genera dist\SmartStock.exe. Los archivos temporales y el ejecutable están excluidos de Git.
 
 La aplicación compilada abre por defecto https://smartstockchile.cl/ y requiere Microsoft Edge WebView2 Runtime. Para revisar una dirección distinta:
 
