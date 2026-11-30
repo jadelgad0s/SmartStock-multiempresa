@@ -13,7 +13,10 @@
             const qr = window.qrcode(0, 'M'); qr.addData(codigo.codigo); qr.make();
             svg = new DOMParser().parseFromString(qr.createSvgTag(4, 16), 'image/svg+xml').documentElement;
             const ancho = Number(svg.getAttribute('width').replace('px', ''));
-            const lineas = codigo.codigo.match(/.{1,28}/gu) || [''];
+            // Ajusta el texto al ancho real del QR, incluido un margen lateral.
+            const caracteres = Array.from(codigo.codigo), porLinea = Math.max(8, Math.floor((ancho - 24) / 8));
+            const lineas = [];
+            for (let i = 0; i < caracteres.length; i += porLinea) lineas.push(caracteres.slice(i, i + porLinea).join(''));
             const alto = ancho + 18 * lineas.length + 8;
             svg.setAttribute('height', alto); svg.setAttribute('viewBox', `0 0 ${ancho} ${alto}`);
             const fondo = document.createElementNS(NS, 'rect');

@@ -33,6 +33,11 @@ test('imágenes reales CODE128 y QR conservan el valor y el fondo blanco', t => 
         assert.match(svg.getAttribute('aria-label'), /Código/);
         const xml = new w.XMLSerializer().serializeToString(svg);
         assert.equal(new w.DOMParser().parseFromString(xml, 'image/svg+xml').querySelector('parsererror'), null, 'SVG descargable válido');
+        if (c.tipo === 'QR') {
+            const lineas = [...svg.querySelectorAll('text')].map(n => n.textContent);
+            assert.equal(lineas.join(''), c.codigo);
+            assert.ok(lineas.every(s => Array.from(s).length * 8 <= parseFloat(svg.getAttribute('width')) - 24), 'el texto del QR cabe sin recortarse');
+        }
     }
     assert.throws(() => w.SmartStockEtiquetas.imagen({tipo: 'BARRA', codigo: 'CÓDIGO'}), /CODE128/);
 });
