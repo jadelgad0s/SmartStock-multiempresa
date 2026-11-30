@@ -12,6 +12,7 @@ from os import getenv
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import sleep
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
@@ -89,7 +90,9 @@ class SmartStockSeleniumTests(StaticLiveServerTestCase):
         control.click()
 
     def esperar_modulo(self, ruta):
-        self.espera.until(EC.url_to_be(self.live_server_url + ruta))
+        # El catálogo conserva los filtros en la URL al terminar de cargar.
+        self.espera.until(lambda _: urlsplit(self.navegador.current_url).path == ruta
+                          and urlsplit(self.navegador.current_url).netloc == urlsplit(self.live_server_url).netloc)
         self.espera.until(EC.visibility_of_element_located((
             By.CSS_SELECTOR, '.ss-app-layout[data-ss-autorizado]',
         )))
