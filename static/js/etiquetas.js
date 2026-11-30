@@ -106,7 +106,8 @@
             const hoja = node('main', undefined, 'hoja', doc);
             for (const {producto, codigo, svg} of etiquetas) {
                 const w = Number(svg.getAttribute('width').replace('px', ''));
-                const ancho = codigo.tipo === 'QR' ? 32 : w * 25.4 / 192; // Módulo mínimo de 0,264 mm; nunca comprimir barras.
+                const minimo = w * 25.4 / 192; // Módulo mínimo de 0,264 mm; nunca comprimir barras.
+                const ancho = codigo.tipo === 'QR' ? 32 : Math.max(minimo, Math.min(74, minimo * 2));
                 if (ancho > 185) throw new Error('El código de ' + producto.sku + ' requiere una etiqueta mayor que A4. Descarga el SVG para imprimirlo a su tamaño.');
                 for (let i = 0; i < copias; i++) {
                     const card = node('article', undefined, 'etiqueta' + (ancho > 85 ? ' ancha' : ''), doc);

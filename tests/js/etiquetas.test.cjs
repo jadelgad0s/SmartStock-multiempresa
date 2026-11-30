@@ -67,6 +67,7 @@ test('vista A4 escapa nombres, imprime el principal y permite imprimir cien etiq
     assert.match(d.body.textContent, /Ferretería La Fragua/);
     assert.match(d.body.textContent, /LF-GAS-008/);
     assert.match(d.body.textContent, /LFD000048/);
+    assert.ok(parseFloat(d.querySelector('.etiqueta svg').style.width) >= 55, 'la etiqueta aprovecha el ancho para facilitar la lectura');
     assert.doesNotMatch(d.body.textContent, /SECUNDARIO/);
     assert.equal(paginas[0].impresiones, undefined); // revisión antes del diálogo
     d.querySelector('button').click(); assert.equal(paginas[0].impresiones, 1);
