@@ -91,6 +91,7 @@ class SKUField(serializers.CharField):
 class ProductoCreateUpdateSerializer(serializers.ModelSerializer):
     """Serializer para crear/actualizar productos con sus códigos."""
     codigos_barra = CodigoBarraSerializer(many=True, required=False)
+    generar_codigo_interno = serializers.BooleanField(default=False, write_only=True)
     ficha_externa_id = serializers.PrimaryKeyRelatedField(
         source='ficha_externa', queryset=FichaProductoExterna.objects.exclude(datos={}),
         required=False, allow_null=True, write_only=True,
@@ -101,7 +102,7 @@ class ProductoCreateUpdateSerializer(serializers.ModelSerializer):
         model = Producto
         fields = (
             'sku', 'nombre', 'descripcion', 'precio_referencia',
-            'imagen', 'codigos_barra', 'ficha_externa_id'
+            'imagen', 'codigos_barra', 'ficha_externa_id', 'generar_codigo_interno'
         )
 
     def validate_codigos_barra(self, value):
@@ -131,6 +132,8 @@ class ProductoCreateUpdateSerializer(serializers.ModelSerializer):
         return value
 
     def validate(self, attrs):
+        if self.instance and attrs.get('generar_codigo_interno'):
+            raise serializers.ValidationError({'generar_codigo_interno': 'Usa la opción Crear código interno del detalle del producto.'})
         ficha = attrs.get('ficha_externa')
         if ficha and empresa_actual() is not None:
             raise serializers.ValidationError({'ficha_externa_id': 'En esta empresa los productos se registran directamente en su catálogo.'})
@@ -145,6 +148,7 @@ class ProductoCreateUpdateSerializer(serializers.ModelSerializer):
 
     @transaccion_operativa()
     def create(self, validated_data):
+        generar = validated_data.pop('generar_codigo_interno', False)
         codigos_data = validated_data.pop('codigos_barra', [])
         ficha = validated_data.get('ficha_externa')
         if ficha:
@@ -160,10 +164,14 @@ class ProductoCreateUpdateSerializer(serializers.ModelSerializer):
                 codigo_data['es_principal'] = True
             CodigoBarra.objects.create(producto=producto, **codigo_data)
 
+        if generar and not codigos_data:
+            from .codigos_internos import asegurar_codigo_interno
+            asegurar_codigo_interno(producto)
         return producto
 
     @transaccion_operativa()
     def update(self, instance, validated_data):
+        validated_data.pop('generar_codigo_interno', None)
         codigos_data = validated_data.pop('codigos_barra', None)
 
         # Actualizar campos del producto

@@ -12,6 +12,7 @@ from os import getenv
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import sleep
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
@@ -77,8 +78,21 @@ class SmartStockSeleniumTests(StaticLiveServerTestCase):
         self.pausa_demostracion()
         self.espera.until(EC.element_to_be_clickable((By.ID, control))).click()
 
+    def clic_en(self, selector):
+        """Clic real después de centrar y comprobar que no haya una capa encima."""
+        control = self.espera.until(EC.element_to_be_clickable((By.CSS_SELECTOR, selector)))
+        self.navegador.execute_script("arguments[0].scrollIntoView({block:'center', behavior:'instant'});", control)
+        self.espera.until(lambda _: self.navegador.execute_script("""
+            const e = arguments[0], r = e.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return hit === e || e.contains(hit);
+        """, control))
+        control.click()
+
     def esperar_modulo(self, ruta):
-        self.espera.until(EC.url_to_be(self.live_server_url + ruta))
+        # El catálogo conserva los filtros en la URL al terminar de cargar.
+        self.espera.until(lambda _: urlsplit(self.navegador.current_url).path == ruta
+                          and urlsplit(self.navegador.current_url).netloc == urlsplit(self.live_server_url).netloc)
         self.espera.until(EC.visibility_of_element_located((
             By.CSS_SELECTOR, '.ss-app-layout[data-ss-autorizado]',
         )))
@@ -199,7 +213,7 @@ class SmartStockSeleniumTests(StaticLiveServerTestCase):
         self.navegador.set_window_size(390, 844)
         self.navegador.get(self.live_server_url + '/productos/')
         self.esperar_modulo('/productos/')
-        self.espera.until(EC.element_to_be_clickable((By.CSS_SELECTOR, '[data-accion="detalle"]'))).click()
+        self.clic_en('[data-accion="detalle"]')
         self.clic('verLotesProducto')
         self.espera.until(EC.text_to_be_present_in_element((By.ID, 'filasLotesProducto'), 'Recepción antigua'))
         posicion = self.navegador.execute_script("const r = document.getElementById('verLotesProducto').getBoundingClientRect(); return [r.top, r.bottom, innerHeight];")
@@ -216,3 +230,67 @@ class SmartStockSeleniumTests(StaticLiveServerTestCase):
         self.assertFalse(Movimiento.objects.exists())
         stock.refresh_from_db()
         self.assertEqual(stock.cantidad_total, 10)
+
+    def test_etiquetas_descarga_imprime_y_genera_codigo_desde_el_catalogo(self):
+        from xml.etree import ElementTree
+        from apps.productos.models import CodigoBarra
+        con = Producto.objects.create(sku='ETIQ-PRUEBA', nombre='Tuerca de prueba')
+        sin = Producto.objects.create(sku='ETIQ-SIN', nombre='Tornillo sin código')
+        CodigoBarra.objects.create(producto=con, codigo='LFD000048', es_principal=True)
+        CodigoBarra.objects.create(producto=con, codigo='https://ejemplo.invalid/qr', tipo='QR')
+        Bodega.objects.create(nombre='Bodega Central', direccion='Pruebas')
+        self.iniciar_sesion('administrador')
+        self.esperar_modulo('/dashboard/')
+        self.navegador.get(self.live_server_url + '/productos/')
+        self.esperar_modulo('/productos/')
+        self.clic_en(f'[data-accion="detalle"][data-id="{con.pk}"]')
+        self.espera.until(lambda _: len(self.navegador.find_elements(By.CSS_SELECTOR, '.ss-code-preview svg')) == 2)
+        self.assertIn('Principal', self.navegador.find_element(By.ID, 'detalleProductoCodigos').text)
+        with TemporaryDirectory(prefix='smartstock-etiquetas-descargas-') as carpeta:
+            self.navegador.execute_cdp_cmd('Page.setDownloadBehavior', {'behavior': 'allow', 'downloadPath': carpeta})
+            for formato in ('PNG', 'SVG'):
+                boton = self.navegador.find_element(By.XPATH, f'(//*[@id="detalleProductoCodigos"]//button[text()="Descargar {formato}"])[1]')
+                boton.click()
+                archivo = Path(carpeta) / ('ETIQ-PRUEBA-LFD000048.' + formato.lower())
+                self.espera.until(lambda _: archivo.exists() and archivo.stat().st_size > 100)
+                if formato == 'PNG':
+                    self.assertEqual(archivo.read_bytes()[:8], b'\x89PNG\r\n\x1a\n')
+                else:
+                    ElementTree.parse(archivo)  # Un SVG descargado debe ser XML válido.
+        original = self.navegador.current_window_handle
+        self.navegador.find_element(By.XPATH, '(//*[@id="detalleProductoCodigos"]//button[text()="Imprimir etiqueta"])[1]').click()
+        self.espera.until(lambda _: len(self.navegador.window_handles) == 2)
+        nueva = next(w for w in self.navegador.window_handles if w != original)
+        self.navegador.switch_to.window(nueva)
+        self.espera.until(EC.presence_of_element_located((By.CSS_SELECTOR, '.etiqueta svg')))
+        texto = self.navegador.find_element(By.TAG_NAME, 'body').text
+        self.assertIn('ETIQ-PRUEBA', texto)
+        self.assertIn('Tuerca de prueba', texto)
+        self.assertEqual(len(self.navegador.find_elements(By.CSS_SELECTOR, '.etiqueta')), 1)
+        self.navegador.save_screenshot('/tmp/ss-etiquetas-impresion.png')
+        self.navegador.close()
+        self.navegador.switch_to.window(original)
+        self.navegador.set_window_size(390, 844)
+        self.navegador.save_screenshot('/tmp/ss-etiquetas-detalle-movil.png')
+        self.assertTrue(self.navegador.execute_script('return document.documentElement.scrollWidth <= innerWidth'))
+        self.clic_en('#modalDetalleProducto .modal-footer [data-bs-dismiss="modal"]')
+        self.espera.until(EC.invisibility_of_element_located((By.ID, 'modalDetalleProducto')))
+        self.clic_en(f'[data-accion="detalle"][data-id="{sin.pk}"]')
+        self.espera.until(EC.element_to_be_clickable((By.XPATH, '//button[text()="Crear código interno"]'))).click()
+        self.espera.until(lambda _: CodigoBarra.objects.filter(producto=sin).exists())
+        self.espera.until(EC.presence_of_element_located((By.CSS_SELECTOR, '.ss-code-preview svg')))
+        self.assertRegex(CodigoBarra.objects.get(producto=sin).codigo, r'^SS-[A-F0-9]{12}$')
+        self.clic_en('#modalDetalleProducto .modal-footer [data-bs-dismiss="modal"]')
+        self.espera.until(EC.invisibility_of_element_located((By.ID, 'modalDetalleProducto')))
+        self.clic_en('#seleccionarPaginaEtiquetas')
+        self.assertIn('2 seleccionados', self.navegador.find_element(By.ID, 'seleccionEtiquetas').text)
+        self.navegador.find_element(By.ID, 'copiasEtiquetas').clear()
+        self.navegador.find_element(By.ID, 'copiasEtiquetas').send_keys('2')
+        self.clic_en('#imprimirSeleccionEtiquetas')
+        self.espera.until(lambda _: len(self.navegador.window_handles) == 2)
+        nueva = next(w for w in self.navegador.window_handles if w != original)
+        self.navegador.switch_to.window(nueva)
+        self.espera.until(lambda _: len(self.navegador.find_elements(By.CSS_SELECTOR, '.etiqueta')) == 4)
+        self.navegador.close()
+        self.navegador.switch_to.window(original)
+        self.navegador.save_screenshot('/tmp/ss-etiquetas-catalogo-movil.png')

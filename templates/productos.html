@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 {% block title %}Catálogo de Productos - SmartStock{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/productos_paginacion.css' %}?v=6">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/productos_paginacion.css' %}?v=6"><link rel="stylesheet" href="{% static 'css/etiquetas.css' %}?v=1">{% endblock %}
 
 {% block content %}
 <div class="d-flex ss-app-layout" style="min-height: 100vh;">
@@ -85,6 +85,15 @@
                 </div>
             </div>
             <p id="alcanceStockProductos" class="text-muted small">Seleccionando bodega...</p>
+            <section id="herramientasEtiquetas" class="ss-label-toolbar" data-empresa="{% firstof request.empresa.nombre 'SmartStock' %}" aria-label="Impresión de etiquetas">
+                <label><input type="checkbox" id="seleccionarPaginaEtiquetas"> Seleccionar esta página</label>
+                <span id="seleccionEtiquetas" role="status" aria-live="polite">0 seleccionados</span>
+                <label>Copias por producto <input type="number" id="copiasEtiquetas" value="1" min="1" max="50" class="form-control form-control-sm"></label>
+                <button type="button" id="imprimirSeleccionEtiquetas" class="btn btn-outline-primary" disabled>Imprimir etiquetas</button>
+                <button type="button" id="limpiarSeleccionEtiquetas" class="btn btn-outline-secondary" disabled>Quitar selección</button>
+                <p class="small text-muted mb-0">Selecciona hasta 200 productos entre páginas. Al cambiar los filtros se limpia la selección. Se imprime el código principal; los demás están en «Ver detalle».</p>
+                <p id="estadoEtiquetas" class="small mb-0" role="status" aria-live="polite"></p>
+            </section>
             <div class="ss-products-toolbar"><span id="totalProductos" class="text-muted small" role="status" aria-live="polite" tabindex="-1">Cargando productos...</span><nav id="paginacionProductosSuperior" class="ss-products-pagination ss-products-pagination-top" aria-label="Páginas del catálogo, navegación superior"></nav></div>
             <button type="button" id="reintentarProductos" class="btn btn-outline-secondary mb-3" hidden>Reintentar carga</button>
             <div class="card ss-products-card">
@@ -126,6 +135,8 @@
                 </div>
                 <fieldset class="ss-codes-fieldset mt-4"><legend>Códigos de barras y QR (opcionales)</legend>
                     <label for="inputCodigoBarra">Añadir código</label>
+                    <label class="ss-internal-code"><input type="checkbox" id="generarCodigoInternoNuevo" checked> Crear código interno automáticamente si no agrego un código</label>
+                    <p class="form-text">Conserva el código del fabricante si ya tiene uno. Los códigos internos son para uso dentro de SmartStock.</p>
                     <div class="ss-code-adder"><input id="inputCodigoBarra" type="text" class="form-control" maxlength="100" placeholder="Escribe o escanea el código" data-codigos-editor="true" aria-describedby="ayudaCodigosNuevo errorCodigosNuevo"><select id="tipoCodigoNuevo" class="form-select" aria-label="Tipo del código nuevo"><option value="BARRA">Barras</option><option value="QR">QR</option></select><button id="agregarCodigoNuevo" type="button" class="btn btn-outline-secondary">Agregar</button><button type="button" class="btn btn-outline-secondary ss-scan-code" data-target="inputCodigoBarra" aria-label="Escanear código con la cámara"><i class="fa-solid fa-camera me-2" aria-hidden="true"></i>Escanear</button></div>
                     <p id="ayudaCodigosNuevo" class="form-text">Cada código ocupa una fila. El principal se identifica en la lista. Un código pendiente también se añade al guardar.</p>
                     <div id="errorCodigosNuevo" class="text-danger small mb-2" role="alert" hidden></div>
@@ -165,7 +176,7 @@
 <div class="modal fade ss-product-modal" id="modalDetalleProducto" tabindex="-1" aria-labelledby="tituloDetalleProducto" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
     <div class="modal-header"><h5 class="modal-title" id="tituloDetalleProducto">Detalle del producto</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
     <div class="modal-body"><p id="estadoDetalleProducto" role="status">Cargando producto...</p><button type="button" id="reintentarDetalleProducto" class="btn btn-outline-secondary mb-3" hidden>Reintentar</button>
-        <div id="datosDetalleProducto" hidden><h6 id="detalleProductoNombre" class="fw-bold"></h6><dl class="ss-product-detail"><dt>SKU</dt><dd id="detalleProductoSku"></dd><dt>Estado</dt><dd id="detalleProductoEstado"></dd><dt>Precio de referencia</dt><dd id="detalleProductoPrecio"></dd><dt>Creación</dt><dd id="detalleProductoCreado"></dd><dt>Última modificación</dt><dd id="detalleProductoModificado"></dd></dl><h6>Descripción</h6><p id="detalleProductoDescripcion" class="ss-product-description"></p><p id="detalleProductoFuente" class="small text-muted" hidden></p><h6>Códigos asociados</h6><ul id="detalleProductoCodigos" class="ss-product-codes-detail"></ul><h6>Existencias en bodegas activas</h6><p class="text-muted small">Un producto sin registro de stock en una bodega se muestra con 0 unidades.</p><div class="table-responsive"><table class="table table-sm ss-product-stock-detail"><thead><tr><th>Bodega</th><th>Stock</th><th>Mínimo</th><th>Disponibilidad</th></tr></thead><tbody id="detalleProductoStock"></tbody></table></div></div>
+        <div id="datosDetalleProducto" hidden><h6 id="detalleProductoNombre" class="fw-bold"></h6><dl class="ss-product-detail"><dt>SKU</dt><dd id="detalleProductoSku"></dd><dt>Estado</dt><dd id="detalleProductoEstado"></dd><dt>Precio de referencia</dt><dd id="detalleProductoPrecio"></dd><dt>Creación</dt><dd id="detalleProductoCreado"></dd><dt>Última modificación</dt><dd id="detalleProductoModificado"></dd></dl><h6>Descripción</h6><p id="detalleProductoDescripcion" class="ss-product-description"></p><p id="detalleProductoFuente" class="small text-muted" hidden></p><h6>Códigos asociados</h6><div id="detalleProductoCodigos" class="ss-code-previews"></div><h6>Existencias en bodegas activas</h6><p class="text-muted small">Un producto sin registro de stock en una bodega se muestra con 0 unidades.</p><div class="table-responsive"><table class="table table-sm ss-product-stock-detail"><thead><tr><th>Bodega</th><th>Stock</th><th>Mínimo</th><th>Disponibilidad</th></tr></thead><tbody id="detalleProductoStock"></tbody></table></div></div>
     <section id="panelLotesProducto" class="px-3 pb-3" hidden>
         <h6>Lotes por bodega</h6>
         <p class="small text-muted">FIFO utiliza primero el saldo anterior y después las recepciones más antiguas. Los costos sin registrar se muestran expresamente.</p>
@@ -218,6 +229,10 @@
 {% endblock %}
 {% block extra_scripts %}
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
-<script src="{% static 'js/productos.js' %}?v=fifo-1" defer></script>
+<script src="{% static 'vendor/JsBarcode-3.12.3.min.js' %}" defer></script>
+<script src="{% static 'vendor/qrcode-1.4.4.js' %}" defer></script>
+<script src="{% static 'vendor/qrcode-utf8-1.4.4.js' %}" defer></script>
+<script src="{% static 'js/etiquetas.js' %}?v=1" defer></script>
+<script src="{% static 'js/productos.js' %}?v=etiquetas-1" defer></script>
 <script src="{% static 'js/escaneo_camara.js' %}?v=camara-5" defer></script>
 {% endblock %}

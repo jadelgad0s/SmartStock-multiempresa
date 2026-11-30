@@ -151,13 +151,42 @@ class ProductoViewSet(viewsets.ModelViewSet):
         """Permisos dinámicos según la acción."""
         if self.action == 'create':
             self.permiso_requerido = 'crear_producto'
-        elif self.action in ('update', 'partial_update', 'stock_minimo'):
+        elif self.action in ('update', 'partial_update', 'stock_minimo', 'codigo_interno'):
             self.permiso_requerido = 'editar_producto'
         elif self.action in ('destroy', 'activar'):
             self.permiso_requerido = 'eliminar_producto'
         elif self.action == 'eliminar_definitivamente':
             return [IsAuthenticated(), EsAdministrador()]
         return super().get_permissions()
+
+    @action(detail=True, methods=['post'], url_path='codigo-interno')
+    @transaccion_operativa()
+    def codigo_interno(self, request, pk=None):
+        from .codigos_internos import asegurar_codigo_interno
+        producto = self.get_object()
+        # Serializa solicitudes simultáneas antes de comprobar si ya hay código.
+        producto = Producto.objects.select_for_update().get(pk=producto.pk)
+        codigo, creado = asegurar_codigo_interno(producto)
+        if creado:
+            registrar_auditoria('CREATE', 'Producto', producto.pk,
+                                f'Código interno {codigo.codigo} para {producto.sku}', usuario_override=request.user)
+        return success_response(data=CodigoBarraSerializer(codigo).data,
+                                mensaje='Código interno creado.' if creado else 'Se conserva el código existente.')
+
+    @action(detail=False, methods=['get'])
+    def etiquetas(self, request):
+        ids = request.query_params.get('ids', '').split(',')
+        if not 1 <= len(ids) <= 200 or any(not 1 <= len(i) <= 18 or not i.isascii() or not i.isdecimal() or int(i) < 1 for i in ids):
+            raise serializers.ValidationError({'ids': 'Selecciona entre 1 y 200 productos válidos.'})
+        ids = list(dict.fromkeys(int(i) for i in ids))
+        productos = {p.pk: p for p in self.get_queryset().filter(pk__in=ids)}
+        if len(productos) != len(ids):
+            raise serializers.ValidationError({'ids': 'Un producto ya no está disponible. Actualiza tu selección.'})
+        # Solo el catálogo de la empresa de la petición; no consulta stock ni envía SMS.
+        return success_response(data=[{
+            'id': p.pk, 'sku': p.sku, 'nombre': p.nombre,
+            'codigos_barra': CodigoBarraSerializer(p.codigos_barra.all(), many=True).data,
+        } for p in (productos[i] for i in ids)])
 
     @action(detail=True, methods=['get'])
     def lotes(self, request, pk=None):

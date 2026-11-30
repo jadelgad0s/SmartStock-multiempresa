@@ -64,6 +64,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         return json;
     }
+    const etiquetas = window.SmartStockEtiquetas?.crear({api});
     let permisos = {}, bodegas = [], predeterminada = '', opcionesListas = false, opcionesPendientes = false;
     function aplicarPermisos(p = {}) {
         permisos = p;
@@ -124,6 +125,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             ubicaciones.setAttribute('aria-label', 'Ver ubicaciones de ' + p.nombre);
             meta.append(ubicaciones);
         }
+        if (etiquetas) info.prepend(etiquetas.selector(p));
         info.append(meta); header.append(info); nombre.append(header);
         const stock = nodo('td', 'ss-product-stock');
         if (el('bodegaProductos').value) {
@@ -139,10 +141,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (permisos.editar) grupo.append(boton('Editar', 'editar', p, 'btn btn-sm btn-outline-primary btn-editar'));
         if (p.activo && permisos.desactivar) grupo.append(boton('Desactivar', 'desactivar', p, 'btn btn-sm btn-outline-warning btn-borrar'));
         if (!p.activo && permisos.reactivar) grupo.append(boton('Reactivar', 'reactivar', p, 'btn btn-sm btn-outline-success btn-activar'));
-        if (permisos.eliminar_definitivamente) {
+        {
             const mas = nodo('details', 'ss-product-more'), summary = nodo('summary', 'btn btn-sm btn-outline-secondary', 'Más acciones');
             const icono = nodo('i', 'fa-solid fa-chevron-down ms-2'); icono.setAttribute('aria-hidden', 'true'); summary.append(icono);
-            mas.append(summary, boton('Eliminar definitivamente', 'eliminar_definitivamente', p, 'btn btn-sm btn-outline-danger btn-eliminar-definitivo')); grupo.append(mas);
+            mas.append(summary, boton('Imprimir etiqueta', 'etiqueta', p, 'btn btn-sm btn-outline-secondary'));
+            if (permisos.eliminar_definitivamente) mas.append(boton('Eliminar definitivamente', 'eliminar_definitivamente', p, 'btn btn-sm btn-outline-danger btn-eliminar-definitivo')); grupo.append(mas);
         }
         if (!grupo.children.length) grupo.append(nodo('span', 'ss-product-subtle', 'Solo lectura'));
         acciones.append(grupo); fila.append(sku, nombre, stock, valor, estado, acciones); return fila;
@@ -174,9 +177,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         const filtros = {search: el('buscadorProductos').value.trim(), bodega: el('bodegaProductos').value, activo: el('estadoProductos').value, disponibilidad: el('stockProductos').value};
         Object.entries(filtros).forEach(([k, valor]) => { if (valor) p.set(k, valor); });
         aviso('avisoCatalogo', '');
+        etiquetas?.lista([], new URLSearchParams([...p].filter(([k]) => k !== 'page')).toString());
         try {
             const json = await api('/api/v1/productos/?' + p);
             if (v !== versionLista) return;
+            etiquetas?.lista(json.results, new URLSearchParams([...p].filter(([k]) => k !== 'page')).toString());
             if (!Array.isArray(json.results) || !Number.isInteger(json.count) || json.count < 0) throw new Error('El listado de productos tiene un formato inválido.');
             total = json.count; const paginas = Math.ceil(total / TAMANO); if (ultimaPagina) pagina = Math.max(1, paginas);
             const primero = json.results.length ? (pagina - 1) * TAMANO + 1 : 0;
@@ -411,6 +416,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (s.nuevo || !mismo) payload[k] = v;
         });
         if (s.nuevo || cambiaron) payload.codigos_barra = codigos;
+        if (s.nuevo && !codigos.length && el('generarCodigoInternoNuevo').checked) payload.generar_codigo_interno = true;
         if (s.nuevo && s.fichaExterna) payload.ficha_externa_id = s.fichaExterna;
         return payload;
     }
@@ -540,8 +546,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             const campos = {detalleProductoNombre: d.nombre, detalleProductoSku: d.sku, detalleProductoEstado: d.activo ? 'Activo' : 'Inactivo', detalleProductoPrecio: precio(d.precio_referencia), detalleProductoDescripcion: d.descripcion || 'Sin descripción.', detalleProductoCreado: fecha(d.fecha_creacion), detalleProductoModificado: fecha(d.fecha_modificacion)};
             Object.entries(campos).forEach(([id, v]) => { el(id).textContent = v; });
             fuenteProducto(el('detalleProductoFuente'), d.fuente_externa);
-            el('detalleProductoCodigos').replaceChildren(...d.codigos_barra.map(c => nodo('li', '', c.codigo + ' · ' + (c.tipo === 'QR' ? 'QR' : 'Barras') + (c.es_principal ? ' · Principal' : ''))));
-            if (!d.codigos_barra.length) el('detalleProductoCodigos').append(nodo('li', 'text-muted', 'Sin códigos asociados.'));
+            if (etiquetas) etiquetas.detalle(d, permisos.editar === true, () => { cargarDetalle(); cargarProductos(); });
+            else el('detalleProductoCodigos').textContent = d.codigos_barra.map(c => c.codigo + ' · ' + (c.tipo === 'QR' ? 'QR' : 'Barras') + (c.es_principal ? ' · Principal' : '')).join(' · ') || 'Sin códigos asociados.';
             const filas = (d.existencias || []).map(b => {
                 const tr = nodo('tr'), minimo = nodo('td');
                 if (permisos.configurar_minimo) minimo.append(controlMinimo(d, b.id, b.minimo));
@@ -686,6 +692,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const b = e.target.closest('button[data-accion]'); if (!b) return;
         if (b.dataset.accion === 'editar') abrirEdicion(b.dataset.id, b);
         else if (b.dataset.accion === 'minimo') abrirMinimo(b.dataset.id, b.dataset.bodega, b);
+        else if (b.dataset.accion === 'etiqueta') etiquetas?.imprimir([Number(b.dataset.id)]);
         else if (b.dataset.accion === 'detalle') abrirDetalle(b.dataset.id, b);
         else abrirAccion(b.dataset.accion, b.dataset.id, b);
     });

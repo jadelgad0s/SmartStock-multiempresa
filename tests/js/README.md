@@ -71,3 +71,5 @@ de doble envío y la renovación de JWT sin cambiar el contenido de la transfere
 JSDOM no calcula el diseño visual: para validar CSS,
 revisar también el catálogo en un navegador con anchos de 320, 375, 576, 768 y
 1366 px, usando productos con nombres largos y varias páginas.
+
+Las pruebas `etiquetas.test.cjs` verifican SVG válidos CODE128/QR, impresión de cien etiquetas, selección entre páginas, límites, valores escapados, permisos de creación en la interfaz y conservación de códigos.
