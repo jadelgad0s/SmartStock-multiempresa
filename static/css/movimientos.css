@@ -31,7 +31,7 @@
 #tablaMovimientos .ss-mov-user { overflow-wrap: anywhere; }
 #tablaMovimientos .ss-mov-actions .btn { white-space: nowrap; min-height: 40px; }
 @media (min-width: 576px) {
-    #tablaMovimientos th:nth-child(3), #tablaMovimientos .ss-mov-quantity { padding-right: 3rem; }
+    #tablaMovimientos th:nth-child(3), #tablaMovimientos .ss-mov-quantity { text-align: center !important; padding-inline: 1rem; }
     #tablaMovimientos th:nth-child(4), #tablaMovimientos .ss-mov-product { padding-left: 1.5rem; }
 }
 .ss-mov-detail { display: grid; grid-template-columns: 35% minmax(0, 1fr); gap: .75rem; margin-bottom: 0; }
