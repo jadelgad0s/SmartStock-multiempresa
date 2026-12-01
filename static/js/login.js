@@ -10,6 +10,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const continuar = transicion ? await transicion.mostrar(datos) : true;
     if (continuar && intento === epoca) accion();
   };
+  const abrirInicio = async (datos, destino) => {
+    if (transicion?.prepararInicio(datos, destino)) window.location.href = destino;
+    else await navegar(datos, () => { window.location.href = destino; });
+  };
   const abrirSesion = async d => {
     if (!d || typeof d.access !== 'string' || !d.access || typeof d.refresh !== 'string' || !d.refresh || !Number.isSafeInteger(d.usuario?.id) || d.usuario.id < 1) throw new Error('La respuesta de inicio de sesión está incompleta. Inténtalo nuevamente.');
     try {
@@ -22,7 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const campoClave = document.getElementById('password');
     if (campoClave) campoClave.value = '';
-    await navegar({}, () => { window.location.href = /^\/[a-z-]+\/$/.test(d.inicio) ? d.inicio : '/'; });
+    await abrirInicio({}, /^\/[a-z-]+\/$/.test(d.inicio) ? d.inicio : '/');
   };
   const datosSesion = document.getElementById('datos-sesion');
   if (datosSesion) {
@@ -57,7 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const estado = () => {
     const ocupado = enviando || completado;
     boton.disabled = ocupado;
-    boton.textContent = completado ? 'Abriendo SmartStock…' : enviando ? 'Iniciando sesión…' : 'Iniciar sesión';
+    boton.textContent = completado && !navegando ? 'Abriendo SmartStock…' : enviando || navegando ? 'Iniciando sesión…' : 'Iniciar sesión';
     form.setAttribute('aria-busy', String(ocupado));
     correo.readOnly = ocupado; clave.readOnly = ocupado;
   };
@@ -80,7 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
     entrega.appendChild(ticket); document.body.appendChild(entrega);
     opciones?.querySelectorAll('button').forEach(b => { b.disabled = true; });
     try {
-      await navegar(destino, () => entrega.submit());
+      entrega.submit();
     } catch (error) {
       navegando = false; entrega.remove();
       opciones?.querySelectorAll('button').forEach(b => { b.disabled = false; });
@@ -120,10 +124,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const d = datos.data;
       if (d?.sistema === true && d.inicio === '/sistema/') {
         completado = true; clave.value = '';
-        await navegar({nombre: 'SmartStock'}, () => { window.location.href = d.inicio; });
+        await abrirInicio({nombre: 'SmartStock'}, d.inicio);
       } else if (d?.contacto === true && d.inicio === '/contacto/bandeja/') {
         completado = true; clave.value = '';
-        await navegar({nombre: 'Atención de SmartStock'}, () => { window.location.href = d.inicio; });
+        await abrirInicio({nombre: 'Atención de SmartStock'}, d.inicio);
       } else if (Array.isArray(d?.destinos) && d.destinos.length) {
         const destinos = d.destinos.map(validarDestino);
         clave.value = ''; completado = true;
