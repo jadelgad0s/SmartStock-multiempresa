@@ -10,7 +10,7 @@ class PantallasIntegradasTests(SimpleTestCase):
 
         contacto = self.client.get('/contacto/')
         self.assertTemplateUsed(contacto, 'usuarios/contacto.html')
-        self.assertContains(contacto, 'Contacta a SmartStock')
+        self.assertContains(contacto, '<h1 id="titulo-acceso">Estamos para ayudarte</h1>', html=True)
         self.assertContains(contacto, 'href="mailto:contacto@smartstockchile.cl"')
         self.assertContains(contacto, '<a href="/" class="ss-auth-back">')
 
@@ -100,7 +100,7 @@ class PantallasIntegradasTests(SimpleTestCase):
         self.assertIn('ss-login-brand-icon', html)
         self.assertIn('ss-login-form-card', html)
         self.assertIn('branding/smartstock-mark.png', html)
-        self.assertIn('d-lg-none', html)
+        self.assertIn('<div class="ss-auth-mobile-brand">', html)
         self.assertIn('id="login-form"', html)
         self.assertIn('/recuperar-clave/', html)
 
