@@ -170,7 +170,7 @@
 .ss-auth-secondary { display: block; margin-top: 1rem; color: var(--ss-auth-accent); text-align: center; font-size: .875rem; padding: .5rem; }
 .ss-auth-back:hover, .ss-auth-secondary:hover { color: var(--ss-auth-accent-hover); text-decoration: underline; text-underline-offset: 4px; }
 .ss-auth-help { margin: 1.75rem 0 0; text-align: center; color: var(--ss-auth-text-muted); font-size: .875rem; line-height: 1.6; }
-.ss-auth-help a { color: var(--ss-auth-accent); font-weight: 500; text-decoration: none; }
+.ss-auth-help a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ss-auth-accent); font-weight: 500; text-decoration: none; }
 .ss-auth-help a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .ss-auth-support-note { margin: .5rem 0 0; text-align: center; color: var(--ss-auth-text-muted); font-size: .8125rem; }
 .ss-auth-state-icon { width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; background: var(--ss-auth-soft); color: var(--ss-auth-accent); border-radius: 14px; font-size: 1.4rem; margin-bottom: 1.5rem; }
