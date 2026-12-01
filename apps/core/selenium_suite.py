@@ -96,6 +96,9 @@ class SmartStockSeleniumTests(StaticLiveServerTestCase):
         self.espera.until(EC.visibility_of_element_located((
             By.CSS_SELECTOR, '.ss-app-layout[data-ss-autorizado]',
         )))
+        self.espera.until(EC.invisibility_of_element_located((
+            By.CSS_SELECTOR, '#ss-carga.ss-bienvenida[open]',
+        )))
         self.pausa_demostracion()
 
     def preparar_stock(self):

@@ -126,16 +126,15 @@ test('volver por historial restaura los formularios que quedaron en estado de en
  for(const tipo of ['login','recuperar','nueva']){const c=await pantalla(t,tipo);c.completar();c.enviar();c.w.dispatchEvent(new c.w.PageTransitionEvent('pageshow',{persisted:true}));assert.equal(c.form.getAttribute('aria-busy'),'false');assert.equal(c.form.querySelector('[type=submit]').disabled,false);assert.equal(c.form.querySelector('input:not([type=hidden])').readOnly,false);}
 });
 
-test('la marca solo aparece tras validar y el POST espera al pintado sin enviar la contraseña',async t=>{
- const fotogramas=[],entregas=[];
- const c=await pantalla(t,'login',{preparar(w){w.requestAnimationFrame=cb=>{fotogramas.push(cb);return fotogramas.length;};w.setTimeout=()=>1;w.clearTimeout=()=>{};w.HTMLFormElement.prototype.submit=function(){entregas.push([...new w.FormData(this)]);};}});
+test('el portal entrega el pase una sola vez sin mostrar una bienvenida intermedia',async t=>{
+ const entregas=[];
+ const c=await pantalla(t,'login',{preparar(w){w.HTMLFormElement.prototype.submit=function(){entregas.push([...new w.FormData(this)]);};}});
  c.completar();c.enviar();assert.equal(c.el('ss-acceso-transicion').hidden,true);
  await c.responder({success:true,data:{destinos:[{nombre:'Ferretería La Fragua',logo:'/static/branding/empresas/la-fragua.png',url:'http://la-fragua.localhost/acceder/',ticket:'a8111111-1111-4111-a111-111111111111'}]}});
- assert.equal(c.el('ss-acceso-transicion').hidden,false);assert.equal(c.el('ss-login-contenido').hidden,true);
- assert.equal(c.el('ss-acceso-titulo').textContent,'Abriendo Ferretería La Fragua…');assert.match(c.el('ss-acceso-logo').src,/\/branding\/empresas\/la-fragua.png$/);
- assert.equal(c.el('password').value,'');assert.equal(entregas.length,0);
- fotogramas.shift()();assert.equal(entregas.length,0);fotogramas.shift()();await tick();
+ assert.equal(c.el('ss-acceso-transicion').hidden,true);assert.equal(c.el('ss-login-contenido').hidden,false);
+ assert.equal(c.el('password').value,'');assert.equal(entregas.length,1);
  assert.deepEqual(JSON.parse(JSON.stringify(entregas)),[[['ticket','a8111111-1111-4111-a111-111111111111']]]);
+ assert.equal(c.w.sessionStorage.getItem('smartstock:bienvenida-inicio'),null);
 });
 
 test('correos sin contraseña y credenciales rechazadas no descubren empresas',async t=>{
@@ -144,11 +143,13 @@ test('correos sin contraseña y credenciales rechazadas no descubren empresas',a
  assert.equal(c.el('ss-acceso-transicion').hidden,true);assert.equal(c.el('destinos-acceso').children.length,0);assert.doesNotMatch(c.el('alert-box').textContent,/Cuenta privada/);
 });
 
-test('la transición trata los nombres como texto y descarta logos remotos o fuera de branding',async t=>{
+test('la bienvenida de respaldo trata nombres como texto y descarta logos externos',async t=>{
  for(const logo of ['https://otra.example/imagen.png','/privado/foto.png','/static/branding/../../privado/foto.png']){
-  const c=await pantalla(t);c.w.HTMLFormElement.prototype.submit=function(){};c.completar();c.enviar();
-  await c.responder({success:true,data:{destinos:[{nombre:'<img src=x onerror=alert(1)>',logo,url:'http://la-fragua.localhost/acceder/',ticket:'a8111111-1111-4111-a111-111111111111'}]}});
-  assert.equal(c.el('ss-acceso-titulo').querySelector('img'),null);assert.match(c.el('ss-acceso-titulo').textContent,/<img/);assert.match(c.el('ss-acceso-logo').src,/\/branding\/smartstock-mark.png$/);
+  const c=await pantalla(t);
+  const espera=c.w.SSAccesoTransicion.mostrar({nombre:'<img src=x onerror=alert(1)>',logo});
+  assert.equal(c.el('ss-acceso-titulo').querySelector('img'),null);assert.match(c.el('ss-acceso-titulo').textContent,/<img/);
+  assert.match(c.el('ss-acceso-logo').src,/\/branding\/smartstock-mark.png$/);
+  c.w.SSAccesoTransicion.cancelar();assert.equal(await espera,false);
  }
 });
 
@@ -165,18 +166,18 @@ test('el destino utiliza el dominio configurado también en HTTPS',async t=>{
  assert.deepEqual(entregas,['https://la-fragua.smartstockchile.cl/acceder/']);
 });
 
-test('volver por historial cancela un pase pendiente y una respuesta antigua',async t=>{
+test('volver por historial no repite un pase entregado y descarta respuestas antiguas',async t=>{
  const fotogramas=[],entregas=[];
  const c=await pantalla(t,'login',{preparar(w){w.requestAnimationFrame=cb=>{fotogramas.push(cb);return fotogramas.length;};w.setTimeout=()=>1;w.clearTimeout=()=>{};w.HTMLFormElement.prototype.submit=function(){entregas.push(this.action);};}});
  c.completar();c.enviar();await c.responder({success:true,data:{destinos:[{nombre:'La Fragua',url:'http://la-fragua.localhost/acceder/',ticket:'a8111111-1111-4111-a111-111111111111'}]}});
  c.w.dispatchEvent(new c.w.PageTransitionEvent('pageshow',{persisted:true}));while(fotogramas.length)fotogramas.shift()();await tick();
- assert.equal(entregas.length,0);assert.equal(c.el('ss-acceso-transicion').hidden,true);assert.equal(c.el('login-submit').disabled,false);
+ assert.equal(entregas.length,1);assert.equal(c.el('ss-acceso-transicion').hidden,true);assert.equal(c.el('login-submit').disabled,false);
  c.completar();c.enviar();c.w.dispatchEvent(new c.w.PageTransitionEvent('pageshow',{persisted:true}));await c.responder(exito());
  assert.equal(c.w.localStorage.getItem('access_token'),null);assert.equal(c.el('ss-acceso-transicion').hidden,true);
 });
 
 test('el pase completado guarda la sesión una vez, retira el JSON y admite volver al login si falla el almacenamiento',async t=>{
- const correcto=await pantalla(t,'completar');assert.equal(correcto.w.localStorage.getItem('access_token'),'access-prueba');assert.equal(correcto.el('datos-sesion'),null);assert.equal(correcto.el('ss-acceso-transicion').hidden,false);
+ const correcto=await pantalla(t,'completar');assert.equal(correcto.w.localStorage.getItem('access_token'),'access-prueba');assert.equal(correcto.el('datos-sesion'),null);assert.equal(correcto.el('ss-acceso-transicion').hidden,true);assert.equal(JSON.parse(correcto.w.sessionStorage.getItem('smartstock:bienvenida-inicio')).nombre,'SmartStock');
  const fallo=await pantalla(t,'completar',{preparar(w){w.Storage.prototype.setItem=()=>{throw new w.DOMException('No disponible','SecurityError');};}});
  assert.equal(fallo.el('ss-acceso-indicador').hidden,true);assert.equal(fallo.el('ss-login-reintentar').hidden,false);assert.match(fallo.el('alert-box').textContent,/almacenamiento/);
 });
