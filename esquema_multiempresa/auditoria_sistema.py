@@ -239,7 +239,13 @@ def grupos(eventos, agrupar):
         intervalo = inicio.strftime('%d/%m/%Y · %H:%M:%S')
         if fin != inicio:
             intervalo += '–' + fin.strftime('%H:%M:%S' if inicio.date() == fin.date() else '%d/%m/%Y %H:%M:%S')
-        salida.append({'eventos': filas, 'cantidad_empresas': len(empresas), 'intervalo': intervalo})
+        nombres = list(dict.fromkeys(e['empresa_mostrada'] for e in filas))
+        horas = inicio.strftime('%H:%M:%S')
+        if fin != inicio:
+            horas += ' a ' + fin.strftime('%H:%M:%S')
+        salida.append({'eventos': filas, 'cantidad_empresas': len(empresas), 'intervalo': intervalo,
+            'hora_intervalo': horas, 'empresas_resumen': nombres[:2],
+            'empresas_adicionales': max(0, len(nombres) - 2)})
     return salida
 
 
