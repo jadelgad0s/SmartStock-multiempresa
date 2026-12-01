@@ -1032,6 +1032,7 @@ class AuditoriaEnChromeTests(StaticLiveServerTestCase):
         self.assertIn(fecha.strftime('%H:%M:%S'), grupo)
         navegador.save_screenshot('/tmp/ss-auditoria-filtros-compactos.png')
         self.pulsar(navegador, By.CSS_SELECTOR, '.ss-aud-grupo summary')
+        espera.until(EC.visibility_of_element_located((By.CSS_SELECTOR, '.ss-aud-grupo-contenido .ss-aud-evento')))
         self.assertEqual(len([e for e in navegador.find_elements(By.CSS_SELECTOR, '.ss-aud-evento') if e.is_displayed()]), 4)
         resumen_grupo = navegador.find_element(By.CSS_SELECTOR, '.ss-aud-grupo summary')
         self.assertIn('Ocultar consultas', resumen_grupo.text)
@@ -1097,7 +1098,7 @@ class AuditoriaEnChromeTests(StaticLiveServerTestCase):
         navegador.set_window_size(390, 844)
         self.pulsar(navegador, By.CSS_SELECTOR, '.ss-aud-grupo summary')
         espera.until(lambda d: d.find_element(By.CSS_SELECTOR, '.ss-aud-grupo').get_attribute('open'))
-        self.assertTrue(navegador.find_element(By.CSS_SELECTOR, '.ss-aud-grupo-contenido .ss-aud-ver-detalle').is_displayed())
+        espera.until(EC.visibility_of_element_located((By.CSS_SELECTOR, '.ss-aud-grupo-contenido .ss-aud-ver-detalle')))
 
 
 @override_settings(PASSWORD_HASHERS=['django.contrib.auth.hashers.MD5PasswordHasher'])
