@@ -69,7 +69,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     function mensajeTabla(texto) {
         const fila = nodo('tr');
         const celda = nodo('td', 'text-center text-muted py-4', texto);
-        celda.colSpan = 5;
+        celda.colSpan = 6;
         fila.appendChild(celda);
         tabla.replaceChildren(fila);
     }
@@ -87,12 +87,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         fecha.append(nodo('span', '', partes[0] || ''), nodo('span', 'ss-mov-date-time', partes[1] || ''));
         const tipo = nodo('td', 'ss-mov-type');
         const entrada = mov.tipo === 'ENTRADA';
-        const resumen = nodo('span', 'ss-mov-operation');
-        resumen.append(
-            nodo('span', 'badge rounded-pill ' + (entrada ? 'badge-soft-success' : 'badge-soft-danger'), entrada ? 'Entrada' : 'Salida'),
-            nodo('span', 'ss-mov-quantity', ' · ' + Number(mov.cantidad).toLocaleString('es-CL') + ' unid.'),
-        );
-        tipo.append(resumen);
+        tipo.append(nodo('span', 'badge rounded-pill ' + (entrada ? 'badge-soft-success' : 'badge-soft-danger'), entrada ? 'Entrada' : 'Salida'));
+        const unidades = Number(mov.cantidad);
+        const cantidad = nodo('td', 'ss-mov-quantity text-end', unidades.toLocaleString('es-CL') + (unidades === 1 ? ' unidad' : ' unidades'));
         const producto = nodo('td', 'ss-mov-product');
         producto.append(nodo('strong', '', mov.producto), nodo('span', 'ss-mov-sku', 'SKU: ' + mov.sku));
         producto.append(nodo('span', 'ss-mov-sku', mov.bodega));
@@ -103,7 +100,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         boton.dataset.detalle = String(mov.id);
         boton.setAttribute('aria-label', 'Ver detalle del movimiento ' + mov.movimiento_id + ' de ' + mov.producto);
         acciones.appendChild(boton);
-        fila.append(fecha, tipo, producto, operador, acciones);
+        fila.append(fecha, tipo, cantidad, producto, operador, acciones);
         return fila;
     }
     function renderizarPaginacion(totalPaginas) {

@@ -298,17 +298,18 @@
     text-transform: uppercase;
   }
   #tablaMovimientos tbody td:nth-child(1)::before { content: "Fecha / Hora"; }
-  #tablaMovimientos tbody td:nth-child(2)::before { content: "Movimiento"; }
-  #tablaMovimientos tbody td:nth-child(3)::before { content: "Producto"; }
-  #tablaMovimientos tbody td:nth-child(4)::before { content: "Operador"; }
-  #tablaMovimientos tbody td:nth-child(3) {
+  #tablaMovimientos tbody td.ss-mov-type::before { content: "Tipo de movimiento"; }
+  #tablaMovimientos tbody td.ss-mov-quantity::before { content: "Cantidad"; }
+  #tablaMovimientos tbody td.ss-mov-product::before { content: "Producto"; }
+  #tablaMovimientos tbody td.ss-mov-user::before { content: "Operador"; }
+  #tablaMovimientos tbody td.ss-mov-product {
     order: -1;
     display: block;
     background: #f8fafc;
     text-align: left;
     font-size: 1rem;
   }
-  #tablaMovimientos tbody td:nth-child(3)::before {
+  #tablaMovimientos tbody td.ss-mov-product::before {
     display: block;
     margin-bottom: .25rem;
   }

@@ -27,8 +27,7 @@
 #tablaMovimientos .ss-mov-sku { display: block; margin-top: .2rem; font-size: .75rem; color: var(--bs-secondary-color, #64748b); overflow-wrap: anywhere; }
 #tablaMovimientos .ss-mov-date span { display: block; }
 #tablaMovimientos .ss-mov-date-time { font-size: .75rem; color: var(--bs-secondary-color, #64748b); }
-#tablaMovimientos .ss-mov-operation { display: inline-flex; align-items: center; gap: .25rem; white-space: nowrap; }
-#tablaMovimientos .ss-mov-quantity { font-weight: 600; font-variant-numeric: tabular-nums; }
+#tablaMovimientos .ss-mov-quantity { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
 #tablaMovimientos .ss-mov-user { overflow-wrap: anywhere; }
 #tablaMovimientos .ss-mov-actions .btn { white-space: nowrap; min-height: 40px; }
 .ss-mov-detail { display: grid; grid-template-columns: 35% minmax(0, 1fr); gap: .75rem; margin-bottom: 0; }
@@ -89,12 +88,13 @@
     .ss-main #tablaMovimientos tbody tr.ss-mov-row > td::before { display: none; }
     .ss-main #tablaMovimientos tbody tr.ss-mov-row > .ss-mov-product { grid-column: 1 / -1; grid-row: 1; font-size: .9rem; line-height: 1.4; }
     .ss-main #tablaMovimientos tbody tr.ss-mov-row > .ss-mov-type { grid-column: 2; grid-row: 2; text-align: right; }
+    .ss-main #tablaMovimientos tbody tr.ss-mov-row > .ss-mov-quantity { grid-column: 2; grid-row: 3; text-align: right; }
     .ss-main #tablaMovimientos tbody tr.ss-mov-row > .ss-mov-date { grid-column: 1; grid-row: 2; }
     .ss-main #tablaMovimientos tbody tr.ss-mov-row > .ss-mov-date span { display: inline; }
     .ss-main #tablaMovimientos tbody tr.ss-mov-row > .ss-mov-date .ss-mov-date-time { margin-left: .4rem; }
     .ss-main #tablaMovimientos tbody tr.ss-mov-row > .ss-mov-user { grid-column: 1; grid-row: 3; color: var(--bs-secondary-color, #64748b); }
     .ss-main #tablaMovimientos tbody tr.ss-mov-row > .ss-mov-user::before { content: 'Operador: '; display: inline; font-size: inherit; font-weight: 400; text-transform: none; letter-spacing: normal; }
-    .ss-main #tablaMovimientos tbody tr.ss-mov-row > .ss-mov-actions { grid-column: 2; grid-row: 3; }
+    .ss-main #tablaMovimientos tbody tr.ss-mov-row > .ss-mov-actions { grid-column: 1 / -1; grid-row: 4; justify-self: end; }
     #tablaMovimientos .ss-mov-actions .btn { min-height: 44px; }
     .ss-mov-detail { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
     .ss-mov-detail dd { margin-bottom: .6rem; }
