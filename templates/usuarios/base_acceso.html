@@ -2,25 +2,29 @@
 {% load static %}
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/password_visibility.css' %}?v=1">
-<link rel="stylesheet" href="{% static 'css/acceso.css' %}?v=4">
+<link rel="stylesheet" href="{% static 'css/acceso.css' %}?v=5">
 {% endblock %}
 {% block content %}
 <div class="ss-auth-layout{% if request.empresa.codigo == 'la-fragua' %} ss-auth-la-fragua{% elif request.empresa.codigo == 'punto-motor' %} ss-auth-punto-motor{% endif %}{% if request.empresa %} ss-auth-empresa{% endif %}">
   <aside class="ss-auth-brand-panel" aria-label="{% if request.empresa %}{{ request.empresa.nombre }}{% else %}SmartStock{% endif %}">
     {% include 'usuarios/marca_acceso.html' %}
     <div class="ss-auth-brand-copy">
-      <p class="ss-auth-eyebrow">Gestión de inventario</p>
       <p class="ss-auth-brand-title">Tu inventario,<br>bajo control.</p>
       <p class="ss-auth-brand-description">Gestiona productos, entradas, salidas y transferencias entre tus bodegas.</p>
+      {% include 'usuarios/ilustracion_inventario.html' %}
     </div>
-    <p class="ss-auth-brand-footer">SmartStock · Gestión de inventario para tu negocio</p>
+    <p class="ss-auth-brand-footer">Más orden en tu bodega. Más claridad en tu día.</p>
   </aside>
   <main class="ss-auth-form-panel">
-    <section class="ss-auth-form ss-login-form-card" aria-labelledby="{% block acceso_titulo_id %}titulo-acceso{% endblock %}">
-      <div class="ss-auth-mobile-brand d-lg-none">{% include 'usuarios/marca_acceso.html' %}</div>
-      {% if request.empresa %}<p class="ss-auth-company">{{ request.empresa.nombre }}</p>{% endif %}
-      {% block acceso_content %}{% endblock %}
-    </section>
+    <a href="{% url 'contacto_page' %}" class="ss-auth-contact-link"><i class="fa-regular fa-envelope" aria-hidden="true"></i>Contacto</a>
+    <div class="ss-auth-form-space">
+      <section class="ss-auth-form ss-login-form-card" aria-labelledby="{% block acceso_titulo_id %}titulo-acceso{% endblock %}">
+        <div class="ss-auth-mobile-brand">{% include 'usuarios/marca_acceso.html' %}</div>
+        {% if request.empresa %}<p class="ss-auth-company">{{ request.empresa.nombre }}</p>{% endif %}
+        {% block acceso_content %}{% endblock %}
+      </section>
+    </div>
+    <p class="ss-auth-form-footer">SmartStock — Gestión de inventario</p>
   </main>
 </div>
 {% endblock %}
