@@ -1,12 +1,12 @@
 {% extends 'sistema/base.html' %}
 {% load static %}
-{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/sistema_auditoria.css' %}?v=2">{% endblock %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/sistema_auditoria.css' %}?v=3">{% endblock %}
 {% block acciones %}{% if exportacion_permitida %}<div class="ss-sistema-acciones">
   <a class="btn btn-outline-secondary" href="{{ exportar_url }}" download><i class="fa-solid fa-download" aria-hidden="true"></i> Exportar CSV</a>
   <a class="btn btn-outline-secondary" href="{{ imprimir_url }}" target="_blank" rel="noopener">Imprimir / PDF</a>
 </div>{% endif %}{% endblock %}
 {% block panel_content %}
-<p class="ss-aud-ambito"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> {{ ambito_nombre }} · Historial de solo lectura</p>
+<p class="ss-aud-ambito"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> <span>{{ ambito_nombre }}</span><span class="ss-aud-solo-lectura">Historial de solo lectura</span></p>
 <form method="get" class="card ss-aud-filtros" data-ss-loading="Consultando auditoría…">
   {% include 'soporte/campo_contexto.html' %}
   <div class="ss-aud-campo-ambito"><label for="auditoria-ambito">Ámbito de auditoría</label>
@@ -46,18 +46,16 @@
 </form>
 {% if formulario_auditoria.errors %}<div class="alert alert-danger" role="alert"><strong>Revisa los filtros.</strong>{{ formulario_auditoria.errors }}</div>{% endif %}
 <nav class="ss-aud-vistas" aria-label="Tipos de eventos">{% for opcion in vistas %}<a href="{{ opcion.url }}"{% if vista == opcion.valor %} aria-current="page"{% endif %}>{{ opcion.nombre }}</a>{% endfor %}</nav>
-{% if pagina %}<div class="ss-aud-resumen" role="status">{{ pagina.paginator.count }} evento{{ pagina.paginator.count|pluralize }} encontrado{{ pagina.paginator.count|pluralize }} · Fechas y horas en {{ TIME_ZONE|default:'America/Santiago' }}</div>{% endif %}
+{% if pagina %}<div class="ss-aud-resumen" role="status"><strong>{{ pagina.paginator.count }} evento{{ pagina.paginator.count|pluralize }} encontrado{{ pagina.paginator.count|pluralize }}</strong><span>Fechas y horas en {{ TIME_ZONE|default:'America/Santiago' }}</span></div>{% endif %}
 <section class="card ss-aud-historial" aria-label="Eventos de auditoría">
-  <div class="ss-aud-cabecera ss-aud-cuadricula" aria-hidden="true"><span>Fecha / hora</span><span>Usuario</span><span>Empresa</span><span>Acción y resumen</span><span>Módulo</span><span>Resultado</span><span>Detalle</span></div>
+  {% include 'sistema/auditoria_cabecera.html' %}
   <ol class="ss-aud-lista">
     {% for grupo in grupos_eventos %}<li>
-      {% if grupo.eventos|length > 1 %}<details class="ss-aud-grupo"><summary><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span class="ss-aud-grupo-texto"><strong>{{ grupo.eventos|length }} consultas{% if grupo.cantidad_empresas %} · {{ grupo.cantidad_empresas }} empresa{{ grupo.cantidad_empresas|pluralize }}{% endif %} · {{ grupo.eventos.0.modulo_mostrado }}</strong><small>{{ grupo.eventos.0.usuario }} · {{ grupo.eventos.0.usuario_email }} · {{ grupo.eventos.0.perfil|default:'Perfil no registrado' }}</small><small>{{ grupo.intervalo }} · Ver eventos individuales</small></span><span class="ss-aud-resultado ss-aud-{{ grupo.eventos.0.resultado|default:'anterior' }}"{% if grupo.eventos.0.resultado_ayuda %} title="{{ grupo.eventos.0.resultado_ayuda }}"{% endif %}>{{ grupo.eventos.0.resultado_etiqueta }}</span></summary>
-        {% for evento in grupo.eventos %}{% include 'sistema/auditoria_evento.html' %}{% endfor %}
-      </details>{% else %}{% with evento=grupo.eventos.0 %}{% include 'sistema/auditoria_evento.html' %}{% endwith %}{% endif %}
+      {% if grupo.eventos|length > 1 %}{% include 'sistema/auditoria_grupo.html' %}{% else %}{% with evento=grupo.eventos.0 %}{% include 'sistema/auditoria_evento.html' %}{% endwith %}{% endif %}
     </li>{% empty %}<li class="ss-sistema-vacio"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i><h2>No hay eventos para esta consulta</h2><p>Prueba otro período o limpia los filtros. El historial muestra únicamente los eventos que puedes consultar.</p></li>{% endfor %}
   </ol>
   {% if pagina %}<div class="ss-sistema-paginacion">
-    <p class="small text-muted mb-0">{{ pagina.start_index }}–{{ pagina.end_index }} de {{ pagina.paginator.count }} registros · Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</p>
+    <p class="small text-muted mb-0">{{ pagina.start_index }}–{{ pagina.end_index }} de {{ pagina.paginator.count }} registros. Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</p>
     <nav class="ss-aud-paginas" aria-label="Páginas de auditoría">
       {% if anterior_url %}<a class="btn btn-outline-secondary" href="{{ anterior_url }}">Anterior</a>{% else %}<button class="btn btn-outline-secondary" disabled>Anterior</button>{% endif %}
       {% for item in paginas %}{% if item.salto %}<span>…</span>{% elif item.numero == pagina.number %}<span class="btn btn-primary" aria-current="page">{{ item.numero }}</span>{% else %}<a class="btn btn-outline-secondary" href="{{ item.url }}" aria-label="Página {{ item.numero }}">{{ item.numero }}</a>{% endif %}{% endfor %}
@@ -65,5 +63,5 @@
     </nav>
   </div>{% endif %}
 </section>
-<p class="small text-muted mt-3">La agrupación reúne consultas consecutivas del mismo usuario y módulo en intervalos de cinco minutos, dentro de estos 25 registros. Cada evento conserva su fecha, empresa y detalle.</p>
+<p class="small text-muted mt-3">Las filas “Consultas agrupadas” reúnen consultas consecutivas del mismo usuario y módulo en períodos de cinco minutos. Selecciona “Ver consultas” para revisar cada evento. La agrupación solo se aplica a los 25 registros de esta página.</p>
 {% endblock %}

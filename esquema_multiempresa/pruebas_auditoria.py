@@ -138,7 +138,11 @@ class AuditoriaInvestigacionTests(TestCase):
         grupo = pagina.context['grupos_eventos'][0]
         self.assertEqual(grupo['cantidad_empresas'], 2)
         self.assertEqual(grupo['intervalo'], '21/11/2026 · 13:01:00–13:03:00')
-        self.assertContains(pagina, '3 consultas · 2 empresas · Empresas')
+        self.assertEqual(grupo['hora_intervalo'], '13:01:00 a 13:03:00')
+        self.assertEqual(grupo['empresas_resumen'], [self.fragua.nombre, self.motor.nombre])
+        self.assertContains(pagina, 'Ver 3 consultas')
+        self.assertContains(pagina, 'Consultas agrupadas')
+        self.assertNotContains(pagina, '3 consultas · 2 empresas')
         self.assertContains(pagina, self.raiz.email)
         self.assertContains(pagina, 'Superusuario técnico')
         # El nombre compartido no identifica la cuenta. El perfil es el del evento.

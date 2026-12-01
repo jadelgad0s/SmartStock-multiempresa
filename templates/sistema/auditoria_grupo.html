@@ -1,0 +1,15 @@
+<details class="ss-aud-grupo">
+  <summary class="ss-aud-cuadricula">
+    <span class="ss-aud-celda"><span class="ss-aud-etiqueta">Fecha y hora</span><time datetime="{{ grupo.eventos.0.fecha_iso }}">{{ grupo.eventos.0.fecha_dia }}<small>{{ grupo.hora_intervalo }}</small></time></span>
+    <span class="ss-aud-celda"><span class="ss-aud-etiqueta">Usuario</span><strong>{{ grupo.eventos.0.usuario }}</strong><small>{{ grupo.eventos.0.usuario_email }}</small><small>{{ grupo.eventos.0.perfil|default:'Perfil no registrado' }}</small></span>
+    <span class="ss-aud-celda"><span class="ss-aud-etiqueta">Empresa</span><strong>{% if grupo.cantidad_empresas %}{{ grupo.cantidad_empresas }} empresa{{ grupo.cantidad_empresas|pluralize }}{% else %}Sin empresa registrada{% endif %}</strong>{% for nombre in grupo.empresas_resumen %}<small>{{ nombre }}</small>{% endfor %}{% if grupo.empresas_adicionales %}<small>y {{ grupo.empresas_adicionales }} más</small>{% endif %}</span>
+    <span class="ss-aud-celda ss-aud-actividad"><span class="ss-aud-etiqueta">Actividad</span><strong class="ss-aud-grupo-titulo"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> Consultas agrupadas</strong><span class="ss-aud-cantidad">{{ grupo.eventos|length }} consultas registradas</span><small>Módulo: {{ grupo.eventos.0.modulo_mostrado }}</small></span>
+    <span class="ss-aud-celda"><span class="ss-aud-etiqueta">Resultado</span><span class="ss-aud-resultado ss-aud-{{ grupo.eventos.0.resultado|default:'anterior' }}"{% if grupo.eventos.0.resultado_ayuda %} title="{{ grupo.eventos.0.resultado_ayuda }}"{% endif %}>{{ grupo.eventos.0.resultado_etiqueta }}</span></span>
+    <span class="ss-aud-celda ss-aud-control"><span class="ss-aud-grupo-boton"><span class="ss-aud-abrir">Ver {{ grupo.eventos|length }} consultas</span><span class="ss-aud-cerrar">Ocultar consultas</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span></span>
+  </summary>
+  <div class="ss-aud-grupo-contenido">
+    <div class="ss-aud-grupo-intro"><strong>Consultas de este grupo</strong><span>Cada fila corresponde a un evento individual.</span></div>
+    {% include 'sistema/auditoria_cabecera.html' %}
+    {% for evento in grupo.eventos %}{% include 'sistema/auditoria_evento.html' %}{% endfor %}
+  </div>
+</details>
