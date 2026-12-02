@@ -117,7 +117,7 @@ document.addEventListener('DOMContentLoaded', () => {
       catch (_) { throw new Error('El servidor no respondió como esperábamos. Inténtalo nuevamente.'); }
       if (intento !== epoca) return;
       if (!respuesta.ok || !datos?.success) {
-        const texto = respuesta.status === 401 ? 'No pudimos iniciar sesión. Revisa tu correo y contraseña o inténtalo más tarde.' : respuesta.status === 429 ? 'Has realizado varios intentos. Espera un momento antes de volver a ingresar.' :
+        const texto = respuesta.status === 401 ? 'No pudimos iniciar sesión. Revisa tu correo y contraseña o inténtalo más tarde.' : respuesta.status === 429 ? (Number.isInteger(datos?.retry_after) && datos.retry_after > 0 ? `Has realizado varios intentos. Espera ${Math.ceil(datos.retry_after / 60)} minuto(s) antes de volver a ingresar.` : 'Has realizado varios intentos. Espera un momento antes de volver a ingresar.') :
           respuesta.status >= 500 ? 'No pudimos iniciar sesión en este momento. Inténtalo nuevamente.' : typeof datos?.mensaje === 'string' ? datos.mensaje : 'No se pudo iniciar sesión. Inténtalo nuevamente.';
         throw new Error(texto);
       }

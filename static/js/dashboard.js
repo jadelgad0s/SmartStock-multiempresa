@@ -35,6 +35,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const refresh = localStorage.getItem('refresh_token');
             if (!refresh) return false;
             const res = await fetch('/api/v1/auth/refresh/', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({refresh})});
+            if (res.status === 429) throw Object.assign(new Error('Demasiadas renovaciones. Espera un minuto antes de volver a intentarlo.'), {status: 429});
             if (res.status >= 500) throw new Error('No se pudo renovar la sesión. Vuelve a intentarlo.');
             if (!res.ok) return false;
             const json = await res.json(), datos = json.data || json;

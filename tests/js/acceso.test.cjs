@@ -181,3 +181,12 @@ test('el pase completado guarda la sesión una vez, retira el JSON y admite volv
  const fallo=await pantalla(t,'completar',{preparar(w){w.Storage.prototype.setItem=()=>{throw new w.DOMException('No disponible','SecurityError');};}});
  assert.equal(fallo.el('ss-acceso-indicador').hidden,true);assert.equal(fallo.el('ss-login-reintentar').hidden,false);assert.match(fallo.el('alert-box').textContent,/almacenamiento/);
 });
+
+test('el límite de acceso indica espera numérica sin exponer mensajes internos', async t => {
+ const c=await pantalla(t);c.completar();c.enviar();
+ await c.responder({mensaje:'Traceback privado',retry_after:125},429);
+ assert.match(c.el('alert-box').textContent,/Espera 3 minuto/);
+ assert.doesNotMatch(c.el('alert-box').textContent,/Traceback/);
+ assert.equal(c.el('login-submit').disabled,false);
+ assert.equal(c.w.localStorage.getItem('access_token'),null);
+});

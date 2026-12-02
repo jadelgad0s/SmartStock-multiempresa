@@ -35,6 +35,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (!refresh) return false;
             try {
                 const res = await fetch('/api/v1/auth/refresh/', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({refresh})});
+                if (res.status === 429) throw Object.assign(new Error('Demasiadas renovaciones. Espera un minuto antes de volver a intentarlo.'), {status: 429});
                 if (!res.ok) return false;
                 const json = await res.json();
                 const datos = json.data || json;
@@ -43,7 +44,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 localStorage.setItem('access_token', token);
                 if (datos.refresh) localStorage.setItem('refresh_token', datos.refresh);
                 return true;
-            } catch (_) { return false; }
+            } catch (error) { if (error.status === 429) throw error; return false; }
         })().finally(() => { renovacionPendiente = null; });
         return renovacionPendiente;
     }
@@ -59,7 +60,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     window.location.replace('/');
                 }
             }
-        } catch (_) {
+        } catch (causa) {
+            if (causa.status === 429) throw causa;
             const error = new Error(options.method ? 'No pudimos confirmar el resultado. Revisa la lista antes de volver a intentarlo.' : 'No se pudo conectar con el servidor. Vuelve a intentarlo.');
             error.incierto = Boolean(options.method);
             throw error;

@@ -5,6 +5,7 @@ from uuid import uuid4
 from datetime import timedelta
 from unittest.mock import patch
 
+from django.core.cache import caches
 from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
@@ -29,6 +30,9 @@ class AccesoPorEmpresaTests(TestCase):
     databases = {'central', 'ferreteria', 'repuestos'}
     correo = 'inventario@example.invalid'
     clave = 'Clave-solo-para-fixtures'
+
+    def setUp(self):
+        caches['accesos'].clear()
 
     @classmethod
     def setUpTestData(cls):

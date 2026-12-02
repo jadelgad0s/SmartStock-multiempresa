@@ -233,3 +233,17 @@ test('consulta de permisos simultánea comparte la misma solicitud',async t=>{
  const c=await pantalla(t,{soloBase:true});const a=c.w.SmartStockReportes.acceso(),b=c.w.SmartStockReportes.acceso();assert.equal(c.requests.length,1);
  await c.responder(0,{data:{ver:true,exportar:true}});await Promise.all([a,b]);
 });
+
+test('429 al renovar el reporte conserva credenciales y no reintenta en bucle', async t => {
+ const c=await pantalla(t,{soloBase:true});
+ c.w.localStorage.setItem('refresh_token','vigente');
+ const original=c.w.localStorage.getItem('access_token');
+ const consulta=c.w.SmartStockReportes.json('/api/v1/reportes/ensayo/');
+ const rechazo=assert.rejects(consulta,/Espera un minuto/);
+ const i=c.requests.length-1;
+ await c.responder(i,{},401);
+ await c.responder(c.requests.length-1,{retry_after:45},429);
+ await rechazo;
+ assert.equal(c.w.localStorage.getItem('access_token'),original);
+ assert.equal(c.w.localStorage.getItem('refresh_token'),'vigente');
+});

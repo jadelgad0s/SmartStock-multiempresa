@@ -7,6 +7,7 @@
         if (!renovacion) renovacion = (async () => {
             const refresh = localStorage.getItem('refresh_token'); if (!refresh) return false;
             const r = await fetch('/api/v1/auth/refresh/', {method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh})});
+            if (r.status === 429) throw Object.assign(new Error('Demasiadas renovaciones. Espera un minuto antes de volver a intentarlo.'), {status: 429});
             if (r.status >= 500) throw new Error('No se pudo renovar la sesión. Inténtalo nuevamente.');
             const j = await r.json(), d = j.data || j; if (!r.ok || !d.access) return false;
             localStorage.setItem('access_token',d.access);if(d.refresh)localStorage.setItem('refresh_token',d.refresh);return true;

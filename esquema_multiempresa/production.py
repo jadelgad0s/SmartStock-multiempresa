@@ -21,6 +21,11 @@ MIDDLEWARE.insert(MIDDLEWARE.index('django.middleware.security.SecurityMiddlewar
 MIDDLEWARE.insert(MIDDLEWARE.index('esquema_multiempresa.acceso.EmpresaMiddleware'),
                   'esquema_multiempresa.salud.SaludMiddleware')
 
+# Render antepone su proxy al servidor; se toma el último salto de X-Forwarded-For.
+SS_AUTH_TRUSTED_PROXY_COUNT = config('SS_AUTH_TRUSTED_PROXY_COUNT', default=1, cast=int)
+if SS_AUTH_TRUSTED_PROXY_COUNT < 0:
+    raise ImproperlyConfigured('SS_AUTH_TRUSTED_PROXY_COUNT no puede ser negativo.')
+
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 SECURE_SSL_REDIRECT = True
 SECURE_REDIRECT_EXEMPT = [r'^salud/$']

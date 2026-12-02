@@ -3,6 +3,7 @@
 from io import StringIO
 from uuid import uuid4
 
+from django.core.cache import caches
 from django.core.management import call_command
 from django.test import TestCase
 from rest_framework.test import APIClient
@@ -16,6 +17,9 @@ CLAVE = 'EnsayoSmartStock290!'
 
 
 class InicioPorRolTests(TestCase):
+    def setUp(self):
+        caches['accesos'].clear()
+
     @classmethod
     def setUpTestData(cls):
         call_command('seed', sin_admin=True, stdout=StringIO())

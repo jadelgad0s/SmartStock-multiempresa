@@ -1,0 +1,9 @@
+{% extends 'usuarios/base_acceso.html' %}
+{% block title %}Espera antes de continuar - SmartStock{% endblock %}
+{% block acceso_content %}
+<h1 id="titulo-acceso">Espera antes de continuar</h1>
+<p class="ss-auth-intro" role="alert">{{ mensaje_limite }}</p>
+<p>Por seguridad, limitamos los intentos repetidos. Una vez transcurrido el tiempo indicado, puedes volver a intentarlo.</p>
+<a href="{{ request.path }}" class="btn btn-primary">Volver al formulario</a>
+<a href="/" class="ss-auth-back">Volver al inicio</a>
+{% endblock %}

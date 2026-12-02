@@ -9,7 +9,7 @@ from uuid import uuid4
 
 import requests
 from django.core import mail
-from django.core.cache import cache
+from django.core.cache import cache, caches
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.db import connections
@@ -69,6 +69,7 @@ class ContactoTests(TestCase):
 
     def setUp(self):
         cache.clear()
+        caches['accesos'].clear()
         self.cliente = APIClient(enforce_csrf_checks=True, HTTP_HOST='127.0.0.1:8000')
         self.cliente.get('/')
 

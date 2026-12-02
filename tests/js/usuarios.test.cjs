@@ -224,3 +224,14 @@ test('fallo de red al guardar conserva datos, explica incertidumbre y refresca l
     assert.match(c.el('errorCrearUsuario').textContent, /Revisa la lista/); assert.equal(c.el('inputEmail').value, 'nueva@example.com');
     assert.equal(c.requests.at(-1).url.pathname, '/api/v1/usuarios/'); assert.equal(c.requests.at(-1).options.method, undefined);
 });
+
+test('espera temporal al renovar conserva tokens y permite reintentar', async t => {
+ const c=await pantalla(t);c.w.localStorage.setItem('refresh_token','refresh-vigente');
+ const original=c.w.localStorage.getItem('access_token');
+ await c.responder(0,{},401);await c.responder(1,{},401);
+ assert.equal(c.requests[2].url.pathname,'/api/v1/auth/refresh/');
+ await c.responder(2,{retry_after:45},429);
+ assert.equal(c.w.localStorage.getItem('access_token'),original);
+ assert.equal(c.w.localStorage.getItem('refresh_token'),'refresh-vigente');
+ assert.match(c.w.document.body.textContent,/Espera un minuto/);
+});

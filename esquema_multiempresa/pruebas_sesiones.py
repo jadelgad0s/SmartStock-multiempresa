@@ -2,6 +2,7 @@ from datetime import timedelta
 from io import StringIO
 from unittest.mock import patch
 
+from django.core.cache import caches
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.utils import timezone
@@ -34,6 +35,9 @@ class CaducidadSesionTests(TestCase):
         cls.tecnico = Usuario.objects.db_manager('central').create_superuser(
             email='tecnico-sesiones@example.invalid', password=cls.clave,
         )
+
+    def setUp(self):
+        caches['accesos'].clear()
 
     def ingresar(self, empresa=None):
         host = f'{empresa.codigo}.localhost' if empresa else 'localhost'
