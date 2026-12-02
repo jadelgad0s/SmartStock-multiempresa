@@ -58,6 +58,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'apps.core.middleware.AuditMiddleware',
+    'apps.usuarios.sesiones.InactividadMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -139,6 +140,13 @@ REST_FRAMEWORK = {
         'rest_framework.renderers.JSONRenderer',
     ),
 }
+
+# El plazo se aplica en el servidor y el aviso se muestra antes del vencimiento.
+SS_SESSION_IDLE_SECONDS = config('SS_SESSION_IDLE_SECONDS', default=1800, cast=int)
+SS_SESSION_WARNING_SECONDS = config('SS_SESSION_WARNING_SECONDS', default=120, cast=int)
+if not 0 < SS_SESSION_WARNING_SECONDS < SS_SESSION_IDLE_SECONDS:
+    from django.core.exceptions import ImproperlyConfigured
+    raise ImproperlyConfigured('El aviso de sesión debe ser positivo y menor que el plazo de inactividad.')
 
 # === JWT ===
 SIMPLE_JWT = {

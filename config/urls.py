@@ -30,7 +30,11 @@ def favicon_icono(request):
     )
 
 
+from apps.usuarios.sesiones import estado_sesion
+
+
 urlpatterns = [
+    path('sesion/', estado_sesion, name='estado_sesion'),
     path('favicon.ico', favicon_icono, name='favicon'),
     # === PÁGINAS WEB FRONTEND ===
     path('', login_page, name='login_page'),

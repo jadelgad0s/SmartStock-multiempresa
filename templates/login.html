@@ -5,6 +5,12 @@
 <div id="ss-login-contenido">
 <h1 id="titulo-acceso">Bienvenido de vuelta</h1>
 <p id="ss-login-intro" class="ss-auth-intro">{% if request.empresa %}Ingresa tu correo y contraseña para continuar.{% else %}Ingresa a tu cuenta y continúa con la gestión de tu inventario.{% endif %}</p>
+<p id="ss-sesion-caducada" class="alert alert-info" role="status" hidden>Tu sesión venció por inactividad. Inicia sesión nuevamente para continuar.</p>
+<script>
+if (new URLSearchParams(location.search).get('sesion') === 'caducada') {
+    document.getElementById('ss-sesion-caducada').hidden = false;
+}
+</script>
 <div id="alert-box" class="alert alert-danger ss-auth-error" role="alert" tabindex="-1" hidden></div>
 <form id="login-form" method="post" action="{% url 'login_web' %}" aria-busy="false" data-dominio-empresas="{{ dominio_empresas }}">
   {% csrf_token %}

@@ -1,7 +1,7 @@
 """
 Views de autenticación: login, logout, refresh, cambio de contraseña.
 """
-from django.contrib.auth import login as django_login, logout as django_logout
+from django.contrib.auth import login as django_login
 from django.shortcuts import redirect
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
@@ -26,9 +26,14 @@ from .serializers import (
 )
 
 
-def abrir_sesion_web(request, usuario):
+def abrir_sesion_web(request, usuario, sesion_id=None):
+    from .sesiones import CLAVE_SESION, crear_sesion, duracion_inactividad, revocar_sesion
+    anterior = request.session.get(CLAVE_SESION)
     django_login(request, usuario, backend='django.contrib.auth.backends.ModelBackend')
-    request.session.set_expiry(api_settings.REFRESH_TOKEN_LIFETIME)
+    if anterior and anterior != sesion_id:
+        revocar_sesion(anterior)
+    request.session[CLAVE_SESION] = sesion_id or crear_sesion(usuario).token_jti
+    request.session.set_expiry(duracion_inactividad())
 
 
 def auditar_login(usuario):
@@ -77,7 +82,7 @@ class LoginView(TokenObtainPairView):
         usuario_login = serializer.user
 
         if self.abrir_sesion_web:
-            abrir_sesion_web(request._request, usuario_login)
+            abrir_sesion_web(request._request, usuario_login, data['sesion']['id'])
 
         auditar_login(usuario_login)
 
@@ -97,6 +102,8 @@ def invalidar_refresh(usuario, refresh):
     if str(token.get(api_settings.USER_ID_CLAIM)) != str(usuario.pk):
         raise TokenError('El token pertenece a otra cuenta.')
     token.blacklist()
+    from .sesiones import revocar_sesion
+    revocar_sesion(token.get('sesion_id'))
 
 
 def auditar_logout(usuario):
@@ -121,7 +128,8 @@ def logout_web(request):
             except TokenError:
                 pass
         auditar_logout(request.user)
-    django_logout(request)
+    from .sesiones import cerrar_sesion_web
+    cerrar_sesion_web(request)
     return redirect('login_page')
 
 
