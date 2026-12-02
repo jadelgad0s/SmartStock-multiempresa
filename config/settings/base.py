@@ -54,6 +54,7 @@ MIDDLEWARE = [
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
+    'apps.usuarios.limites_acceso.LimitesAccesoMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
@@ -188,3 +189,25 @@ TWILIO_MESSAGING_SERVICE_SID = config('TWILIO_MESSAGING_SERVICE_SID', default=''
 TWILIO_FROM_NUMBER = config('TWILIO_FROM_NUMBER', default='')
 TWILIO_PUBLIC_BASE_URL = config('TWILIO_PUBLIC_BASE_URL', default='https://smartstockchile.cl')
 
+
+# Límites por IP compartidos entre los accesos central, empresarial, web y API.
+SS_AUTH_TRUSTED_PROXY_COUNT = config('SS_AUTH_TRUSTED_PROXY_COUNT', default=0, cast=int)
+if SS_AUTH_TRUSTED_PROXY_COUNT < 0:
+    from django.core.exceptions import ImproperlyConfigured
+    raise ImproperlyConfigured('SS_AUTH_TRUSTED_PROXY_COUNT no puede ser negativo.')
+SS_AUTH_LIMITS = {
+    'login': (20, 60),
+    'login_identidad': (10, 300),
+    'recuperacion': (5, 900),
+    'restablecer': (10, 900),
+    'refresh': (60, 60),
+}
+# Sin KEY_FUNCTION empresarial: no se evade el límite cambiando de subdominio.
+CACHES = {
+    'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'},
+    'accesos': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'smartstock-limites-acceso',
+        'OPTIONS': {'MAX_ENTRIES': 10000},
+    },
+}

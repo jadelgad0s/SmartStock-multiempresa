@@ -6,7 +6,7 @@ from unittest.mock import patch
 from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
 from django.core import mail
-from django.core.cache import cache
+from django.core.cache import cache, caches
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -30,6 +30,7 @@ class RecuperacionClaveTests(TestCase):
         self.url = reverse('recuperar_clave')
         mail.outbox.clear()
         cache.clear()
+        caches['accesos'].clear()
 
     def _solicitar(self, email):
         return self.client.post(self.url, {'email': email})

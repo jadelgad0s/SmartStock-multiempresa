@@ -8,12 +8,13 @@
             if (!refresh) return false;
             try {
                 const r = await fetch('/api/v1/auth/refresh/', {method: 'POST', cache: 'no-store', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({refresh})});
+                if (r.status === 429) throw Object.assign(new Error('Demasiadas renovaciones. Espera un minuto antes de volver a intentarlo.'), {status: 429});
                 const json = await r.json(), datos = json.data || json;
                 if (!r.ok || !datos.access) return false;
                 localStorage.setItem('access_token', datos.access);
                 if (datos.refresh) localStorage.setItem('refresh_token', datos.refresh);
                 return true;
-            } catch (_) { return false; }
+            } catch (error) { if (error.status === 429) throw error; return false; }
         })().finally(() => { renovacion = null; });
         return renovacion;
     }
@@ -23,7 +24,7 @@
         const enviar = () => fetch(url, {cache: 'no-store', headers: {Authorization: 'Bearer ' + localStorage.getItem('access_token')}});
         let r;
         try { r = await enviar(); if (r.status === 401 && (localStorage.getItem('access_token') !== original || renovarSesion && await renovar())) r = await enviar(); }
-        catch (_) { throw new Error('No se pudo conectar con el servidor. Vuelve a intentarlo.'); }
+        catch (error) { if (error.status === 429) throw error; throw new Error('No se pudo conectar con el servidor. Vuelve a intentarlo.'); }
         if (!r.ok) {
             let datos = {}; try { datos = await r.json(); } catch (_) {}
             const error = new Error(r.status === 401 ? 'Tu sesión expiró. Vuelve a iniciar sesión.' : r.status === 403 ? 'No tienes permiso para esta operación.' : textoError(datos.errores || datos.mensaje || datos.detail || datos) || 'No se pudo preparar el reporte.');

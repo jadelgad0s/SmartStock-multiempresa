@@ -1,14 +1,13 @@
 """Recuperación de claves con el modelo Usuario personalizado de SmartStock."""
-import hashlib
 from django.contrib.auth.forms import PasswordResetForm
 from django.contrib.auth.views import (
     PasswordResetView, PasswordResetDoneView,
     PasswordResetConfirmView, PasswordResetCompleteView,
 )
-from django.core.cache import cache
 from django.http import HttpResponseRedirect
 from django.urls import reverse_lazy
 
+from .limites_acceso import cache_accesos, huella
 from .models import Usuario
 from .tokens import token_recuperacion
 
@@ -33,9 +32,9 @@ class SolicitarRecuperacionView(PasswordResetView):
     def form_valid(self, form):
         # Mitigar envíos repetidos sin revelar si la cuenta existe.
         correo = form.cleaned_data['email'].strip().lower()
-        hash_correo = hashlib.sha256(correo.encode('utf-8')).hexdigest()
+        hash_correo = huella(correo)
         llave = 'recuperar_clave:' + hash_correo
-        if not cache.add(llave, True, timeout=120):
+        if not cache_accesos().add(llave, True, timeout=120):
             return HttpResponseRedirect(self.get_success_url())
         return super().form_valid(form)
 

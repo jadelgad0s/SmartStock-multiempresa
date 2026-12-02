@@ -17,7 +17,6 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_POST
 from rest_framework import serializers
 from rest_framework.permissions import AllowAny
-from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
 from apps.core.empresa import transaccion_operativa, usar_empresa
@@ -38,11 +37,6 @@ logger = logging.getLogger(__name__)
 class Credenciales(serializers.Serializer):
     email = serializers.EmailField(max_length=254)
     password = serializers.CharField(trim_whitespace=False, max_length=4096)
-
-
-class LimiteAcceso(AnonRateThrottle):
-    scope = 'acceso_central'
-    rate = '20/min'
 
 
 def empresas_disponibles():
@@ -75,7 +69,6 @@ def huella_acceso(usuario, empresa):
 class LoginCentralView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
-    throttle_classes = [LimiteAcceso]
 
     def post(self, request):
         formulario = Credenciales(data=request.data)
