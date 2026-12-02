@@ -96,6 +96,10 @@
         <button id="ss-acceso-reintentar" type="button" class="btn btn-primary" hidden>Reintentar</button>
         <button id="ss-acceso-salir" type="button" class="btn btn-outline-secondary">Volver al inicio de sesión</button>
     </section>
+    {% if user.is_authenticated %}
+    <link rel="stylesheet" href="{% static 'css/sesion.css' %}?v=1">
+    <script src="{% static 'js/sesion.js' %}?v=1" defer></script>
+    {% endif %}
     {% block content %}{% endblock %}
     <dialog id="ss-carga" class="ss-carga" aria-labelledby="ss-carga-texto" data-ss-marca="{{ request.empresa.codigo|default:'' }}">
         <span class="ss-carga-spinner" aria-hidden="true"></span>

@@ -198,6 +198,9 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
     @classmethod
     def get_token(cls, user):
         token = super().get_token(user)
+        from .sesiones import crear_sesion
+        sesion = crear_sesion(user)
+        token['sesion_id'] = sesion.token_jti
         # Datos adicionales en el token
         token['email'] = user.email
         token['nombre_completo'] = user.nombre_completo
@@ -243,13 +246,16 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         usuario.resetear_intentos()
         self.user = usuario
 
-        return self.datos_sesion(usuario)
+        return self.datos_sesion(usuario, web=getattr(self.context.get('view'), 'abrir_sesion_web', False))
 
     @classmethod
-    def datos_sesion(cls, usuario):
+    def datos_sesion(cls, usuario, *, web=False):
         refresh = cls.get_token(usuario)
+        refresh['sesion_web'] = web
+        from .sesiones import datos_sesion, sesion_vigente
 
         data = {
+            'sesion': datos_sesion(sesion_vigente(refresh['sesion_id'], usuario.pk)),
             'access': str(refresh.access_token),
             'refresh': str(refresh),
             'inicio': inicio_usuario(usuario),

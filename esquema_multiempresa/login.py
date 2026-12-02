@@ -181,8 +181,8 @@ def completar_acceso(request):
         return rechazado()
     with transaccion_operativa():
         usuario.resetear_intentos()
-        datos = CustomTokenObtainPairSerializer.datos_sesion(usuario)
-        abrir_sesion_web(request, usuario)
+        datos = CustomTokenObtainPairSerializer.datos_sesion(usuario, web=True)
+        abrir_sesion_web(request, usuario, datos['sesion']['id'])
         auditar_login(usuario)
     respuesta = render(request, 'empresas/completar_acceso.html', {'datos_sesion': datos})
     respuesta['Referrer-Policy'] = 'no-referrer'

@@ -16,6 +16,9 @@ class TokenConEmpresa:
         if self.get('empresa') != identidad_empresa():
             raise TokenError('El token no es válido para esta empresa.')
         super().verify()
+        from .sesiones import token_tiene_sesion_vigente
+        if not token_tiene_sesion_vigente(self):
+            raise TokenError('La sesión venció por inactividad o fue cerrada.')
 
 
 class AccesoEmpresa(TokenConEmpresa, AccessToken):

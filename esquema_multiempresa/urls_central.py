@@ -20,7 +20,11 @@ from .vistas_soporte import (atenciones_sistema, nueva_atencion, detalle_atencio
                              invitar_administrador, recuperar_usuario_empresa)
 
 
+from apps.usuarios.sesiones import estado_sesion
+
+
 urlpatterns = [
+    path('sesion/', estado_sesion, name='estado_sesion'),
     path('', login_central, name='login_page'),
     path('api/v1/auth/login-web/', LoginCentralView.as_view(), name='login_web'),
     path('contacto/', TemplateView.as_view(template_name='usuarios/contacto.html'), name='contacto_page'),
