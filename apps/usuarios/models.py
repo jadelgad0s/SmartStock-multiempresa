@@ -1,4 +1,4 @@
-from django.db import models
+from django.db import models, router, transaction
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.core.validators import RegexValidator
 from apps.core.models import TimestampedModel, SoftDeleteModel
@@ -54,6 +54,23 @@ class Usuario(AbstractBaseUser, PermissionsMixin, SoftDeleteModel):
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['nombres', 'apellidos']
     class Meta: db_table = 'usuarios'
+
+    def save(self, force_insert=False, force_update=False, using=None, update_fields=None):
+        alias = using or self._state.db or router.db_for_write(type(self), instance=self)
+        opciones = dict(force_insert=force_insert, force_update=force_update,
+                        using=alias, update_fields=update_fields)
+        if self.pk is None or (update_fields is not None and 'password' not in update_fields):
+            return super().save(**opciones)
+        # Todas las vías (API, recuperación, formularios y Django admin) pasan
+        # por aquí. La contraseña y la revocación se confirman juntas y solo
+        # en la base a la que pertenece la cuenta.
+        with transaction.atomic(using=alias):
+            anterior = type(self).objects.using(alias).select_for_update().filter(
+                pk=self.pk).values_list('password', flat=True).first()
+            resultado = super().save(**opciones)
+            if anterior is not None and anterior != self.password:
+                Sesion.objects.using(alias).filter(usuario_id=self.pk, activa=True).update(activa=False)
+            return resultado
 
     @property
     def nombre_completo(self): return f'{self.nombres} {self.apellidos}'.strip()

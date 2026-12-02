@@ -91,8 +91,8 @@ class RecuperacionClaveTests(TestCase):
     def test_token_jwt_anterior_queda_revocado_al_cambiar_clave(self):
         from rest_framework.exceptions import AuthenticationFailed
         from rest_framework_simplejwt.authentication import JWTAuthentication
-        from rest_framework_simplejwt.tokens import RefreshToken
-        access = str(RefreshToken.for_user(self.user).access_token)
+        from apps.usuarios.serializers import CustomTokenObtainPairSerializer
+        access = str(CustomTokenObtainPairSerializer.get_token(self.user).access_token)
         auth = JWTAuthentication()
         validado = auth.get_validated_token(access)
         self.assertEqual(auth.get_user(validado).pk, self.user.pk)

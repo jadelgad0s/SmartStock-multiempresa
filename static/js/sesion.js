@@ -44,6 +44,13 @@
         if (sesion) publicar({id: sesion.id, cerrada: true});
         const refresh = localStorage.getItem('refresh_token') || '';
         limpiar();
+        if (!caducada) {
+            // El cierre explícito espera la navegación del POST: no se muestra
+            // el login antes de que el servidor elimine la cookie y la familia.
+            formulario.elements.namedItem('refresh').value = refresh;
+            formulario.requestSubmit();
+            return;
+        }
         const cuerpo = new URLSearchParams({csrfmiddlewaretoken: csrf(), refresh});
         // El servidor revoca la familia de tokens incluso cuando el refresh ya venció.
         fetchOriginal(formulario.action, {method: 'POST', body: cuerpo, credentials: 'same-origin',

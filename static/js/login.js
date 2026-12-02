@@ -47,6 +47,13 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   const form = document.getElementById('login-form');
   if (!form) return;
+  if (form.dataset.sesionServidor === 'ausente') {
+    // Sin cookie autenticada, no conservamos credenciales anteriores tras un
+    // cambio de contraseña, un cierre o la vuelta desde otra pestaña.
+    for (const key of ['access_token', 'refresh_token', 'usuario', 'smartstock-sesion-estado']) {
+      try { localStorage.removeItem(key); } catch (_) {}
+    }
+  }
   const correo = document.getElementById('email'), clave = document.getElementById('password');
   const boton = document.getElementById('login-submit');
   const opciones = document.getElementById('opciones-acceso');
