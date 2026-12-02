@@ -97,13 +97,13 @@ class LoginWebView(LoginView):
     abrir_sesion_web = True
 
 
-def invalidar_refresh(usuario, refresh):
+def invalidar_refresh(usuario, refresh, sesion_id):
     token = RenovacionEmpresa(refresh)
     if str(token.get(api_settings.USER_ID_CLAIM)) != str(usuario.pk):
         raise TokenError('El token pertenece a otra cuenta.')
+    if not sesion_id or token.get('sesion_id') != sesion_id:
+        raise TokenError('El token pertenece a otra sesión.')
     token.blacklist()
-    from .sesiones import revocar_sesion
-    revocar_sesion(token.get('sesion_id'))
 
 
 def auditar_logout(usuario):
@@ -124,7 +124,7 @@ def logout_web(request):
         refresh = request.POST.get('refresh')
         if refresh:
             try:
-                invalidar_refresh(request.user, refresh)
+                invalidar_refresh(request.user, refresh, request.session.get('ss_sesion_id'))
             except TokenError:
                 pass
         auditar_logout(request.user)
@@ -133,35 +133,29 @@ def logout_web(request):
     return redirect('login_page')
 
 
+@never_cache
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def logout_view(request):
+    """Cierra la familia acreditada por el access, aunque falte el refresh.
+
+    El refresh es opcional y nunca autoriza cerrar otra sesión o cuenta.
     """
-    Endpoint de cierre de sesión.
-
-    POST /api/v1/auth/logout/
-    Body: {"refresh": "..."}
-
-    Invalida el refresh token agregándolo a la blacklist.
-    """
-    try:
-        refresh_token = request.data.get('refresh')
-        if not refresh_token:
-            return error_response(
-                mensaje='Se requiere el refresh token.',
-                status_code=status.HTTP_400_BAD_REQUEST
-            )
-
-        invalidar_refresh(request.user, refresh_token)
-        auditar_logout(request.user)
-
-        return success_response(mensaje='Sesión cerrada exitosamente.')
-
-    except TokenError:
-        return error_response(
-            mensaje='Token inválido o expirado.',
-            status_code=status.HTTP_400_BAD_REQUEST
-        )
+    from .sesiones import CLAVE_SESION, cerrar_sesion_web, revocar_sesion
+    sesion_id = request.auth.get('sesion_id')
+    refresh = request.data.get('refresh')
+    if isinstance(refresh, str) and refresh:
+        try:
+            invalidar_refresh(request.user, refresh, sesion_id)
+        except TokenError:
+            # Puede estar vencido, rotado o ser ajeno. El access autenticado
+            # sigue siendo suficiente para revocar exclusivamente su familia.
+            pass
+    revocar_sesion(sesion_id, request.user.pk)
+    if request.session.get(CLAVE_SESION) == sesion_id:
+        cerrar_sesion_web(request._request)
+    auditar_logout(request.user)
+    return success_response(mensaje='Sesión cerrada exitosamente.')
 
 
 @never_cache
@@ -186,6 +180,7 @@ def me_view(request):
     return success_response(data=serializer.data)
 
 
+@never_cache
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def cambiar_password_view(request):
@@ -216,15 +211,19 @@ def cambiar_password_view(request):
 
     usuario.set_password(serializer.validated_data['password_nueva'])
     usuario.save(update_fields=['password'])
+    if request.session.get('_auth_user_id') == str(usuario.pk):
+        from .sesiones import cerrar_sesion_web
+        cerrar_sesion_web(request._request)
 
     registrar_auditoria(
         accion='UPDATE',
         modelo='Usuario',
         objeto_id=usuario.id,
-        descripcion=f'Cambio de contraseña: {usuario.email}'
+        descripcion=f'Cambio de contraseña: {usuario.email}', usuario_override=usuario
     )
 
-    return success_response(mensaje='Contraseña actualizada exitosamente.')
+    return success_response(data={'reauth_required': True},
+                            mensaje='Contraseña actualizada. Inicia sesión nuevamente.')
 
 
 class CustomTokenRefreshView(TokenRefreshView):

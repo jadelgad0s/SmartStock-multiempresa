@@ -144,6 +144,10 @@ def formulario_contacto(request, cuenta, *, propia, contexto):
             formulario.add_error(None, 'La cuenta de contacto ya existe. Recarga esta página para editarla.')
         else:
             if propia:
+                if formulario.cleaned_data.get('password1'):
+                    from apps.usuarios.sesiones import cerrar_sesion_web
+                    cerrar_sesion_web(request)
+                    return redirect('/?sesion=actualizada')
                 update_session_auth_hash(request, guardada)
             confirmar_guardado(request, alias='central', titulo='Cuenta de contacto guardada',
                                mensaje='Los datos de la cuenta de contacto se guardaron correctamente.', link=destino)

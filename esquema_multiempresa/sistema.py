@@ -375,6 +375,10 @@ def formulario_cuenta(request, empresa, usuario_id, propia=False):
                 pass
             else:
                 if empresa is None and guardado.pk == request.user.pk:
+                    if formulario.cleaned_data.get('password1'):
+                        from apps.usuarios.sesiones import cerrar_sesion_web
+                        cerrar_sesion_web(request)
+                        return redirect('/?sesion=actualizada')
                     update_session_auth_hash(request, guardado)
                 if propia:
                     destino = reverse('sistema_mi_cuenta')

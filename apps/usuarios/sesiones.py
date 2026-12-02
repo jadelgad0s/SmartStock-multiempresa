@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone as dt_timezone
+from datetime import timedelta
 from uuid import uuid4
 
 from django.conf import settings
@@ -35,13 +35,16 @@ def sesion_vigente(identificador, usuario_id):
     ).first()
 
 
-def revocar_sesion(identificador):
+def revocar_sesion(identificador, usuario_id=None):
     if identificador:
-        Sesion.objects.filter(token_jti=identificador, activa=True).update(activa=False)
+        sesiones = Sesion.objects.filter(token_jti=identificador, activa=True)
+        if usuario_id is not None:
+            sesiones = sesiones.filter(usuario_id=usuario_id)
+        sesiones.update(activa=False)
 
 
 def cerrar_sesion_web(request):
-    revocar_sesion(request.session.get(CLAVE_SESION))
+    # user_logged_out aplica la misma revocación también al Django admin.
     logout(request)
 
 
@@ -58,15 +61,9 @@ def token_tiene_sesion_vigente(token):
     identificador = token.get('sesion_id')
     if identificador:
         return sesion_vigente(identificador, token.get('user_id')) is not None
-    # Los tokens anteriores al cambio solo conservan su ventana inicial de inactividad.
-    emitido = token.get('iat')
-    if not isinstance(emitido, (int, float)):
-        return False
-    try:
-        inicio = datetime.fromtimestamp(emitido, tz=dt_timezone.utc)
-    except (ValueError, OverflowError, OSError):
-        return False
-    return inicio + duracion_inactividad() > timezone.now()
+    # La transición de tokens antiguos ya terminó. Sin familia revocable no
+    # se puede garantizar un cierre efectivo: se exige iniciar sesión otra vez.
+    return False
 
 
 class InactividadMiddleware:

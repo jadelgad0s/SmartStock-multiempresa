@@ -190,3 +190,14 @@ test('el límite de acceso indica espera numérica sin exponer mensajes internos
  assert.equal(c.el('login-submit').disabled,false);
  assert.equal(c.w.localStorage.getItem('access_token'),null);
 });
+
+test('login sin sesión de servidor elimina credenciales antiguas y conserva el tema',async t=>{
+ const c=await pantalla(t,'login',{preparar:w=>{
+  w.document.getElementById('login-form').dataset.sesionServidor='ausente';
+  w.localStorage.setItem('access_token','antiguo');w.localStorage.setItem('refresh_token','antiguo');
+  w.localStorage.setItem('usuario','antiguo');w.localStorage.setItem('smartstock-theme','dark');
+ }});
+ assert.equal(c.w.localStorage.getItem('access_token'),null);
+ assert.equal(c.w.localStorage.getItem('refresh_token'),null);
+ assert.equal(c.w.localStorage.getItem('smartstock-theme'),'dark');
+});

@@ -249,7 +249,7 @@ class PanelSmartStockTests(TestCase):
         self.assertEqual(self.guardar('/sistema/cuentas/nueva/', self.datos_cuenta(perfil='superusuario')).status_code, 302)
         self.assertTrue(Usuario.objects.using('central').get(email='nueva@example.invalid').is_superuser)
 
-    def test_cambiar_la_clave_propia_conserva_la_sesion_y_no_desactiva_la_cuenta(self):
+    def test_cambiar_la_clave_propia_cierra_sesion_sin_desactivar_la_cuenta(self):
         self.entrar()
         ruta = '/sistema/mi-cuenta/'
         datos = self.datos_cuenta(email=self.tecnico.email, activo='', password1='Otra-clave-para-fixture-2626!', password2='Otra-clave-para-fixture-2626!')
@@ -257,7 +257,9 @@ class PanelSmartStockTests(TestCase):
         usuario = Usuario.objects.using('central').get(pk=self.tecnico.pk)
         self.assertTrue(usuario.activo)
         self.assertTrue(usuario.check_password(datos['password1']))
-        self.assertEqual(self.cliente.get('/sistema/').status_code, 200)
+        self.assertEqual(self.cliente.get('/sistema/').status_code, 302)
+        self.assertNotIn('_auth_user_id', self.cliente.session)
+        self.assertContains(self.cliente.get('/?sesion=actualizada'), 'nueva contraseña')
 
     def test_validaciones_y_csrf_evitan_guardados_parciales(self):
         self.entrar(self.superusuario)
