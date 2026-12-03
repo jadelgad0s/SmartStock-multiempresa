@@ -1,6 +1,6 @@
 {% extends 'sistema/base.html' %}
 {% load static %}
-{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/sistema_auditoria.css' %}?v=3">{% endblock %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/sistema_auditoria.css' %}?v=4">{% endblock %}
 {% block acciones %}{% if exportacion_permitida %}<div class="ss-sistema-acciones">
   <a class="btn btn-outline-secondary" href="{{ exportar_url }}" download><i class="fa-solid fa-download" aria-hidden="true"></i> Exportar CSV</a>
   <a class="btn btn-outline-secondary" href="{{ imprimir_url }}" target="_blank" rel="noopener">Imprimir / PDF</a>
@@ -11,9 +11,10 @@
   {% include 'soporte/campo_contexto.html' %}
   <div class="ss-aud-campo-ambito"><label for="auditoria-ambito">Ámbito de auditoría</label>
     {% if acceso_soporte %}<input type="hidden" name="empresa" value="{{ empresa_seleccionada.codigo }}"><p>{{ empresa_seleccionada.nombre }}</p>
-    {% else %}<select id="auditoria-ambito" name="empresa" class="form-select"><option value="">Plataforma SmartStock</option>
-      {% for empresa in empresas_disponibles %}<option value="{{ empresa.codigo }}"{% if empresa.pk == empresa_seleccionada.pk %} selected{% endif %}>{{ empresa.nombre }}</option>{% endfor %}
-    </select>{% endif %}
+    {% else %}<select id="auditoria-ambito" name="empresa" class="form-select" aria-describedby="auditoria-ambito-ayuda"><option value="">Plataforma SmartStock</option>
+      {% for opcion in ambitos_auditoria %}<option value="{{ opcion.empresa.codigo }}"{% if not opcion.habilitada %} disabled{% endif %}>{{ opcion.empresa.nombre }}{% if not opcion.habilitada %} — Requiere autorización{% endif %}</option>{% endfor %}
+    </select>
+    <p id="auditoria-ambito-ayuda" class="ss-aud-ayuda">Las empresas sin autorización vigente para consultar auditoría no se pueden seleccionar. Solicita el permiso al administrador de la empresa desde <a href="{% url 'sistema_atenciones' %}">Atenciones de soporte</a>.</p>{% endif %}
   </div>
   <div class="ss-aud-busqueda"><label for="buscar-evento">Buscar evento</label><input id="buscar-evento" type="search" name="search" maxlength="200" value="{{ request.GET.search }}" class="form-control" placeholder="Nombre, correo, empresa o descripción"></div>
   <div><label for="auditoria-desde">Desde</label><input id="auditoria-desde" type="date" name="desde" value="{{ request.GET.desde }}" class="form-control"></div>

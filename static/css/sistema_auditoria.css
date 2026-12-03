@@ -1,7 +1,16 @@
 .ss-aud-ambito { color: var(--slate-600); font-size: .875rem; margin: 0 0 1rem; }
+.ss-aud-ayuda { color: var(--slate-600); font-size: .8125rem; line-height: 1.5; margin: .6rem 0 0; }
+.ss-aud-ayuda a { color: var(--teal-600); }
+.ss-aud-permiso { padding: clamp(1.25rem, 3vw, 2rem); max-width: 56rem; }
+.ss-aud-permiso h2 { font-size: 1.375rem; }
+.ss-aud-permiso > p { color: var(--slate-600); line-height: 1.6; }
+.ss-aud-permiso-acciones { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .5rem; }
+.ss-aud-permiso-acciones .btn { min-height: 44px; white-space: normal; }
+@media (max-width: 575.98px) { .ss-aud-permiso-acciones .btn { width: 100%; } }
 .ss-aud-filtros { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; padding: 1rem; margin-bottom: 1.25rem; align-items: end; }
 .ss-aud-filtros > div { min-width: 0; }
 .ss-aud-campo-ambito, .ss-aud-busqueda { grid-column: span 2; }
+.ss-aud-busqueda { align-self: start; }
 .ss-aud-periodos { display: flex; flex-wrap: wrap; gap: .65rem 1rem; grid-column: span 2; font-size: .8rem; }
 .ss-aud-periodos a, .ss-aud-vistas a { color: var(--teal-600); }
 .ss-aud-filtro-acciones { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }

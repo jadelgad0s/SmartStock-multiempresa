@@ -2,6 +2,7 @@
 import csv
 from copy import copy
 from datetime import datetime, time, timedelta
+from functools import wraps
 from itertools import groupby
 from urllib.parse import urlencode
 from uuid import uuid4
@@ -18,12 +19,13 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import Truncator
 from django.views.decorators.http import require_GET
+from django.views.decorators.cache import never_cache
 
 from apps.core.models import Auditoria
 from apps.core.registro_auditoria import ETIQUETAS, MODULOS, cambios_seguros, crear_evento
 from apps.core.views_auditoria import ACCIONES, SalidaCSV, celda_csv, consulta_base, datos_evento, fijar_reporte
 from apps.usuarios.models import Usuario
-from .autorizacion_soporte import acceso_para, atenciones_visibles, empresa_para_consulta, parametros_atencion
+from .autorizacion_soporte import acceso_para, accesos_vigentes, atenciones_visibles, empresa_para_consulta, parametros_atencion
 from .permisos import es_administrador_plataforma, es_personal_smartstock, es_superusuario_smartstock, registrar_empresa_consultada, requiere_personal
 
 
@@ -32,6 +34,47 @@ RESULTADOS = dict(Auditoria._meta.get_field('resultado').choices)
 RESULTADOS['solicitada'] = 'Solicitud registrada'
 CAMPOS_URL = ('empresa', 'atencion', 'search', 'usuario', 'actor', 'accion', 'modulo', 'modelo', 'resultado',
               'desde', 'hasta', 'vista', 'agrupar', 'page')
+
+
+def opciones_ambito(request, empresas):
+    """Reutiliza la política del servidor sin cambiar la atención de la petición."""
+    por_empresa = {empresa.pk: [] for empresa in empresas}
+    if por_empresa:
+        for acceso in accesos_vigentes(request.user):
+            empresa_id = acceso.atencion.empresa_id
+            if empresa_id in por_empresa:
+                por_empresa[empresa_id].append(acceso)
+    opciones = []
+    for empresa in empresas:
+        consulta = copy(request)
+        consulta._lecturas_acceso = por_empresa
+        try:
+            habilitada = acceso_para(consulta, empresa, 'auditoria', exigir=False) is not None
+        except PermissionDenied:
+            habilitada = False
+        opciones.append({'empresa': empresa, 'habilitada': habilitada})
+    return opciones
+
+
+def denegacion_amigable(vista):
+    """Se aplica fuera de requiere_personal para conservar su registro del rechazo."""
+    @never_cache
+    @wraps(vista)
+    def protegida(request, *args, **kwargs):
+        try:
+            return vista(request, *args, **kwargs)
+        except PermissionDenied:
+            if not es_personal_smartstock(request.user):
+                raise
+            from .sistema import contexto_sistema
+            # No resolver la empresa denegada ni reutilizar un permiso parcial.
+            segura = copy(request)
+            segura._acceso_soporte = None
+            segura._atencion_soporte = None
+            contexto = contexto_sistema(segura, 'auditoria', 'Auditoría', resolver_empresa=False)
+            contexto['ocultar_aviso_acceso'] = True
+            return render(request, 'sistema/auditoria_denegada.html', contexto, status=403)
+    return protegida
 
 
 class Filtros(forms.Form):
@@ -253,6 +296,8 @@ def listado(request):
     from .sistema import contexto_sistema
     empresa, consulta = ambito(request)
     contexto = contexto_sistema(request, 'auditoria', 'Auditoría', empresa)
+    if not contexto['acceso_soporte']:
+        contexto['ambitos_auditoria'] = opciones_ambito(request, contexto['empresas_disponibles'])
     formulario = Filtros({k: v for k, v in request.GET.items() if v != ''})
     contexto.update(formulario_auditoria=formulario, ambito_nombre=empresa.nombre if empresa else 'Plataforma SmartStock',
         exportacion_permitida=puede_exportar(request, empresa), limpiar_url=enlace(request,
