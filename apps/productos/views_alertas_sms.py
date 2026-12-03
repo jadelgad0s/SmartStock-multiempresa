@@ -169,6 +169,7 @@ def estado_sms(request):
         'errores_configuracion': configuracion['errores'],
         'destinatarios': [telefono_oculto(t) for t in configuracion['destinatarios']],
         'limite_diario': settings.SMS_ALERTAS_LIMITE_DIARIO, 'intentos_hoy': usados,
+        'cuota_por_empresa': bool(getattr(settings, 'BASES_EMPRESA', ())),
         'zona_horaria': settings.TIME_ZONE,
         'pendientes': EnvioAlertaSMS.objects.filter(estado='PENDIENTE').count(),
         'por_confirmar': EnvioAlertaSMS.objects.filter(estado__in=['INCIERTO', 'ENVIANDO']).count(),

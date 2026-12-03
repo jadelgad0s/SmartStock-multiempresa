@@ -4,7 +4,7 @@ Los administradores tienen una pantalla **Sistema → Alertas SMS**, disponible 
 
 ## Revisar y procesar
 
-1. Revisa el estado del servicio, los destinatarios enmascarados y los intentos disponibles del día. La pantalla consulta la configuración del servidor; no cambia variables de entorno.
+1. Revisa el estado del servicio, los destinatarios enmascarados y los intentos disponibles del día para la empresa actual. La cuota cuenta intentos, incluidos errores; no representa el gasto total de Twilio. La pantalla consulta la configuración del servidor; no cambia variables de entorno.
 2. Filtra el historial por estado, producto, SKU, bodega, código de error o fechas. Inicialmente muestra los pendientes. Las fechas se interpretan en la zona horaria indicada en la pantalla e incluyen todo el día final.
 3. Abre **Ver detalle** para consultar el mensaje, los intentos, el próximo intento y el motivo de espera.
 4. Pulsa **Procesar pendientes** para preparar hasta **3 avisos** que coincidan con los filtros y con la cuota disponible. La vista previa es una consulta: todavía no envía mensajes.
@@ -30,7 +30,7 @@ Desde **Ver detalle → Cancelar aviso** puedes confirmar la cancelación de un 
 
 - Requiere una cuenta activa de administrador y, si tiene rol asignado, un rol activo.
 - No muestra credenciales de Twilio ni teléfonos completos.
-- Mantiene el comando existente y el endpoint anterior de procesamiento; el cuerpo `{}` continúa revisando hasta 3 pendientes globales. La pantalla utiliza `{ "ids": ["UUID", "..."] }` para confirmar avisos concretos.
+- Mantiene el comando existente y el endpoint anterior de procesamiento; el cuerpo `{}` continúa revisando hasta 3 pendientes de la empresa actual (o de la instalación en el perfil general). La pantalla utiliza `{ "ids": ["UUID", "..."] }` para confirmar avisos concretos.
 - No requiere migraciones ni cambios de configuración. Mantiene `SMS_ALERTAS_ACTIVAS`, destinatarios, cuota y timeout del entorno actual.
 - Procesar puede consumir saldo de Twilio. Las pruebas de desarrollo utilizan datos ficticios y un cliente simulado; no envían SMS reales.
 

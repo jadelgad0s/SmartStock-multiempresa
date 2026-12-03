@@ -183,7 +183,7 @@ Las direcciones central, www y los subdominios de las empresas están configurad
 
 La recuperación e invitaciones utilizan Resend por HTTPS. El buzón conserva su configuración de Zoho en la central y necesita una clave de cifrado compatible.
 
-Los SMS están desactivados por defecto en el perfil nuevo. Si se habilitan expresamente con SMS_ALERTAS_ACTIVAS=True, utiliza las variables de la [guía SMS](../modulos/alertas-sms.md). Los destinatarios siguen siendo la lista configurada en el servidor, compartida por esta instalación. El callback se construye con el dominio de la empresa y su firma se valida sobre esa URL exacta; el comando general no sustituye el contexto de una empresa.
+Los SMS están desactivados por defecto en el perfil nuevo. Si se habilitan expresamente con SMS_ALERTAS_ACTIVAS=True, utiliza las variables de la [guía SMS](../modulos/alertas-sms.md). Los destinatarios siguen siendo la lista configurada en el servidor, compartida por esta instalación. La cuota diaria se contabiliza por separado en cada base empresarial: con dos empresas y límite 100 son hasta 200 intentos diarios entre ambas. No es un tope de facturación de la cuenta de Twilio. El callback se construye con el dominio de la empresa y su firma se valida sobre esa URL exacta; el comando general de procesamiento no sustituye el contexto de una empresa. El build y el arranque ejecutan `verificar_configuracion_sms` sin enviar mensajes; una configuración SMS activa pero inválida impide continuar. Verifica formatos y límites, no saldo ni entrega real.
 
 ## Recuperación de cuentas administradoras desde CMD
 

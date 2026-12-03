@@ -1,8 +1,8 @@
 # Alertas de stock por SMS con Twilio
 
-En el perfil local multiempresa de ensayo, los SMS están desactivados por configuración. Esta guía describe la integración y sus opciones cuando se habilita en un entorno autorizado.
+SmartStock utiliza Twilio para avisos de stock bajo y agotado. Los envíos pueden consumir saldo; no requieren Redis, Celery ni un servicio adicional de Render.
 
-Esta integración envía SMS reales y **Twilio cobra por utilizarlos**. La configuración general del proyecto original define la activación por defecto y un límite de 100 intentos diarios; el perfil multiempresa de ensayo sobrescribe la activación y mantiene los envíos desactivados. Requiere credenciales, remitente y destinatarios válidos para realizar envíos. No requiere WhatsApp, Redis, Celery ni un servicio adicional de Render.
+En el perfil `esquema_multiempresa.production`, los SMS están **desactivados por defecto** y solo se activan con `SMS_ALERTAS_ACTIVAS=True` en el servidor. El perfil local multiempresa de ensayo conserva los envíos desactivados. La configuración general del proyecto original tiene un valor por defecto distinto; no debe usarse como referencia de activación de producción.
 
 ## Comportamiento
 
@@ -36,17 +36,15 @@ La frase **“Sent from your Twilio trial account”** de los SMS de prueba la a
 
 ## Configuración en Render
 
-Esta sección corresponde al despliegue general del proyecto original. La
-preparación de producción multiempresa se describe en el
-[estado de las versiones](../desarrollo/estado-versiones.md).
+Esta sección corresponde al servicio activo con `esquema_multiempresa.production`. Las bases y el almacenamiento se preparan según la [guía de producción](../desarrollo/produccion-render.md).
 
 Primero instala las dependencias y aplica las migraciones de esta versión. En el servicio web, abre **Environment** y agrega variables privadas:
 
 | Variable | Valor |
 | --- | --- |
-| `SMS_ALERTAS_ACTIVAS` | `True` para mantener los envíos activos en pruebas y demostraciones. Es el valor por defecto. `False` permite pausarlos expresamente. |
+| `SMS_ALERTAS_ACTIVAS` | `False` por defecto en producción multiempresa. `True` habilita los envíos expresamente; `False` permite pausarlos. |
 | `SMS_ALERTAS_DESTINATARIOS` | De 1 a 3 móviles chilenos que hayan autorizado recibir estos avisos, separados por coma, en formato `+569XXXXXXXX`. |
-| `SMS_ALERTAS_LIMITE_DIARIO` | `100` por defecto. Cuenta intentos para todos los destinatarios, incluidos rechazos e intentos inciertos. Día de `America/Santiago`. |
+| `SMS_ALERTAS_LIMITE_DIARIO` | Entre `1` y `1000`; `100` por defecto, **por empresa**. Cuenta intentos para todos sus destinatarios, incluidos rechazos e intentos inciertos. Día de `America/Santiago`. `0` no significa ilimitado: bloquea el envío por configuración inválida. |
 | `SMS_ALERTAS_TIMEOUT` | `3` segundos por solicitud por defecto. Permitido entre 1 y 5. |
 | `TWILIO_ACCOUNT_SID` | SID de la cuenta (`AC…`). |
 | `TWILIO_AUTH_TOKEN` | Token secreto de Twilio. Nunca incluirlo en Git, capturas, la interfaz o mensajes. |
@@ -60,14 +58,15 @@ Twilio anuncia una prueba limitada; no es un plan gratuito permanente. Su docume
 
 Las credenciales y los destinatarios se leen únicamente en el servidor. La API administrativa muestra teléfonos enmascarados, nunca el token. Actualiza variables y vuelve a desplegar para cambiar destinatarios, límite o activación.
 
-Para mantener las demostraciones activas, guarda estos valores en **Render → Environment**:
+La activación, el límite y el timeout revisados en Render el 3 de diciembre de 2026 son los siguientes; esta revisión no los modifica:
 
 ```env
 SMS_ALERTAS_ACTIVAS=True
 SMS_ALERTAS_LIMITE_DIARIO=100
 SMS_ALERTAS_TIMEOUT=3
-TWILIO_PUBLIC_BASE_URL=https://smartstockchile.cl
 ```
+
+El origen público esperado para `TWILIO_PUBLIC_BASE_URL` es `https://smartstockchile.cl`.
 
 Configura también las credenciales, el remitente y los destinatarios privados que ya probaste localmente. El `.env` de tu PC no se copia a Render al fusionar un PR. Una variable `SMS_ALERTAS_ACTIVAS=False` guardada en Render tiene prioridad sobre el valor por defecto del código: cámbiala a `True` y vuelve a desplegar. La URL pública de producción debe ser la del sitio; el túnel ngrok se usa únicamente para las pruebas locales.
 
@@ -87,7 +86,9 @@ El historial también está disponible, en modo de lectura, en **Configuración 
 
 Cada envío incluye automáticamente su URL de callback. Twilio publica estados en:
 
-`POST https://smartstockchile.cl/api/v1/alertas-sms/twilio/estado/<id-del-envío>/`
+`POST https://<empresa>.smartstockchile.cl/api/v1/alertas-sms/twilio/estado/<id-del-envío>/`
+
+Por ejemplo, La Fragua utiliza su propio subdominio. El servidor obtiene la empresa del contexto operativo; la central no sustituye ese contexto. En el perfil general del proyecto original se utiliza el origen definido en `TWILIO_PUBLIC_BASE_URL`.
 
 La aplicación valida `X-Twilio-Signature` con la librería oficial, la URL pública exacta, la cuenta, el teléfono cuando viene incluido y el SID del mensaje. Este endpoint no usa el JWT de SmartStock. No requiere agregar una URL de callback manual a cada número de Twilio.
 
@@ -96,7 +97,8 @@ La aplicación valida `X-Twilio-Signature` con la librería oficial, la URL púb
 ## Cuota, reintentos y pendientes
 
 - El cuerpo generado se limita a 160 caracteres GSM básicos, sin tildes, para evitar varios segmentos por Unicode o longitud. Conserva SKU, bodega, stock y mínimo; los nombres largos se acortan. Los textos adicionales del proveedor no están incluidos en este límite. Twilio mantiene el control final de cargos y entrega.
-- El límite diario es compartido por todos los procesos del servidor. No limita los cobros mensuales del número, impuestos u otros usos que hagas en la misma cuenta de Twilio.
+- El límite diario se guarda en la base **de cada empresa** y es compartido por todos los procesos que la atienden. Con dos empresas y valor `100`, pueden reservarse hasta **200 intentos diarios entre ambas**, no 100 para toda la cuenta. Varios destinatarios consumen esa misma cuota de la empresa; no reciben una cuota adicional.
+- Esta cuota no es un tope monetario global de Twilio. No incluye los cobros del número, impuestos, textos añadidos por el proveedor ni otros usos de la cuenta. Las Usage Triggers de Twilio son avisos de consumo con posible demora, no un bloqueo inmediato de gastos. Un presupuesto global entre empresas requeriría un control adicional; no está implementado ni se modifica desde esta revisión.
 - Al alcanzar el límite, los pendientes se conservan. No se descartan ni se reenvían todos al reiniciar Render.
 - Solo un rechazo explícito por exceso de solicitudes (`HTTP 429`) queda pendiente para otro intento, después de un minuto y hasta 3 intentos en total. No hay un bucle de reintentos automáticos.
 - Un timeout, desconexión, error de servidor o proceso interrumpido puede haber alcanzado a Twilio. Se deja **Resultado por confirmar**, sin reenvío automático para evitar mensajes y cobros duplicados. Un callback válido puede completar ese resultado.
@@ -111,6 +113,20 @@ El comando procesa un lote máximo de 3. Si quedan pendientes, puede repetirse. 
 
 El comando general no selecciona una empresa. No debe ejecutarse con el perfil
 multiempresa como sustituto de la pantalla o API que resuelven su contexto.
+
+## Comprobación sin enviar mensajes
+
+El build y el inicio de Render ejecutan `verificar_configuracion_sms`. Si los SMS están activos y falta una variable o un límite es inválido, el comando termina con error antes de continuar. Con SMS pausados permite iniciar sin credenciales de Twilio. No consulta bases, no utiliza la API de Twilio y no imprime teléfonos, tokens ni SID.
+
+También puede ejecutarse desde un entorno ya configurado, en CMD:
+
+```bat
+python manage.py verificar_configuracion_sms --settings=esquema_multiempresa.production
+```
+
+El comando valida los formatos de destinatarios y remitente, los SID, el origen HTTPS, el límite diario y el tiempo de espera. Informa el alcance de la cuota y el número de destinatarios. No comprueba saldo, permisos geográficos, propiedad del remitente ni entrega real. No debe ejecutarse con credenciales reales durante las pruebas automatizadas.
+
+El archivo `.env` local está excluido de Git y del contexto Docker. En producción los valores privados se mantienen en **Render → Environment**; no se copian al repositorio ni al Blueprint. El Blueprint activo solo declara valores públicos y no sustituye los secretos del servicio. Una variable guardada con **Save only** entra en vigor en el siguiente despliegue; las opciones de guardar y desplegar la aplican con ese despliegue.
 
 ## Prueba local y activación
 
@@ -136,5 +152,7 @@ Con la cuenta y el remitente ya preparados, configura un único celular autoriza
 - [Límites de la prueba de Twilio](https://www.twilio.com/docs/usage/trials)
 - [Texto añadido por Twilio a los SMS de prueba](https://www.twilio.com/en-us/blog/receive-notifications-java-prometheus-spring-boot-sms0)
 - [Codificación y segmentos SMS](https://www.twilio.com/docs/glossary/what-sms-character-limit)
+- [Variables de entorno en Render](https://render.com/docs/configure-environment-variables)
+- [Avisos de consumo de Twilio (Usage Triggers)](https://www.twilio.com/docs/usage/api/usage-trigger)
 - [API de mensajes y estados](https://www.twilio.com/docs/messaging/api/message-resource)
 - [Validación de firmas en Django](https://www.twilio.com/docs/usage/tutorials/how-to-secure-your-django-project-by-validating-incoming-twilio-requests)
