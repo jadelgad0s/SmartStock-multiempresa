@@ -1,0 +1,14 @@
+{% extends 'sistema/base.html' %}
+{% load static %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/sistema_auditoria.css' %}?v=4">{% endblock %}
+{% block panel_content %}
+<section class="card ss-aud-permiso" aria-labelledby="auditoria-permiso-titulo">
+  <p><span class="ss-aud-accion ss-aud-desactivar">Acceso no autorizado</span></p>
+  <h2 id="auditoria-permiso-titulo">Necesitas permiso para esta consulta</h2>
+  <p>La autorización puede haber vencido, haberse revocado o no incluir esta acción. Consulta tus atenciones de soporte y solicita al administrador de la empresa el permiso para consultar auditoría. Las exportaciones requieren además permiso de exportación.</p>
+  <div class="ss-aud-permiso-acciones">
+    <a class="btn btn-primary" href="{% url 'sistema_atenciones' %}">Ver atenciones de soporte</a>
+    <a class="btn btn-outline-secondary" href="{% url 'sistema_auditoria' %}">Volver a la auditoría de SmartStock</a>
+  </div>
+</section>
+{% endblock %}

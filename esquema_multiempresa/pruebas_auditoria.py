@@ -1,6 +1,7 @@
 """Auditoría investigable, historia fiel y autorización idéntica en cada salida."""
 import csv
 from datetime import datetime, timezone as utc
+from datetime import timedelta
 from io import StringIO
 from unittest.mock import patch
 
@@ -10,6 +11,7 @@ from django.template.response import TemplateResponse
 from django.test import RequestFactory, TestCase, TransactionTestCase, override_settings
 from django.db import DatabaseError, connections
 from django.db.migrations.executor import MigrationExecutor
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from apps.core.models import Auditoria
@@ -18,6 +20,120 @@ from apps.usuarios.models import Rol, Usuario
 from . import pruebas_soporte as soporte
 from .models import AccesoSoporte, AtencionSoporte
 from .permisos import registrar_empresa_consultada, requiere_personal
+
+
+@override_settings(PASSWORD_HASHERS=['django.contrib.auth.hashers.MD5PasswordHasher'])
+class AmbitosAuditoriaTests(TestCase):
+    databases = {'central', 'ferreteria', 'repuestos'}
+    clave = soporte.PermisosSoporteTests.clave
+    cliente = soporte.PermisosSoporteTests.cliente
+    cliente_empresa = soporte.PermisosSoporteTests.cliente_empresa
+    post = soporte.PermisosSoporteTests.post
+    caso = soporte.PermisosSoporteTests.caso
+    solicitar = soporte.PermisosSoporteTests.solicitar
+    aprobar = soporte.PermisosSoporteTests.aprobar
+    conceder = soporte.PermisosSoporteTests.conceder
+
+    @classmethod
+    def setUpTestData(cls):
+        soporte.PermisosSoporteTests.setUpTestData.__func__(cls)
+
+    def setUp(self):
+        soporte.PermisosSoporteTests.setUp(self)
+        self.raiz_web = self.cliente(self.raiz)
+
+    def habilitadas(self):
+        pagina = self.raiz_web.get('/sistema/auditoria/')
+        self.assertEqual(pagina.status_code, 200)
+        return {o['empresa'].codigo: o['habilitada'] for o in pagina.context['ambitos_auditoria']}
+
+    def test_superusuario_sin_autorizacion_ve_empresas_deshabilitadas_y_ayuda(self):
+        self.assertEqual(self.habilitadas(), {'la-fragua': False, 'punto-motor': False})
+        pagina = self.raiz_web.get('/sistema/auditoria/')
+        for empresa in (self.fragua, self.motor):
+            self.assertContains(pagina, f'<option value="{empresa.codigo}" disabled>{empresa.nombre} — Requiere autorización</option>', html=True)
+        self.assertContains(pagina, 'aria-describedby="auditoria-ambito-ayuda"')
+        self.assertContains(pagina, 'href="/sistema/atenciones/"')
+
+    def test_solo_habilita_permiso_propio_de_auditoria_y_no_modifica_atencion(self):
+        from .auditoria_sistema import opciones_ambito
+        self.conceder(self.raiz, self.fragua, ['auditoria'])
+        self.conceder(self.raiz, self.motor, ['catalogo'])
+        self.conceder(self.soporte, self.motor, ['auditoria'])
+        self.assertEqual(self.habilitadas(), {'la-fragua': True, 'punto-motor': False})
+        request = RequestFactory().get('/sistema/auditoria/')
+        request.user = self.raiz
+        with CaptureQueriesContext(connections['central']) as central, \
+                self.assertNumQueries(0, using='ferreteria'), self.assertNumQueries(0, using='repuestos'):
+            opciones_ambito(request, [self.fragua, self.motor])
+        self.assertEqual(len(central), 1)
+        for atributo in ('_acceso_soporte', '_atencion_soporte', '_lecturas_acceso'):
+            self.assertFalse(hasattr(request, atributo))
+        pagina = self.raiz_web.get('/sistema/auditoria/')
+        self.assertIsNone(pagina.context['acceso_soporte'])
+        self.assertIsNone(pagina.context['empresa_seleccionada'])
+        self.assertContains(pagina, '<option value="la-fragua">Ferretería La Fragua</option>', html=True)
+
+    def test_respeta_atencion_explicita_e_invalida_al_preparar_opciones(self):
+        from .auditoria_sistema import opciones_ambito
+        acceso = self.conceder(self.raiz, self.fragua, ['auditoria'])
+        otro = self.conceder(self.raiz, self.motor, ['auditoria'])
+        for codigo, esperado in ((str(acceso.atencion_id), [True, False]), ('invalida', [False, False])):
+            request = RequestFactory().get('/sistema/auditoria/', {'atencion': codigo})
+            request.user = self.raiz
+            opciones = opciones_ambito(request, [self.fragua, self.motor])
+            self.assertEqual([o['habilitada'] for o in opciones], esperado)
+            self.assertFalse(hasattr(request, '_atencion_soporte'))
+        self.assertNotEqual(acceso.atencion_id, otro.atencion_id)
+
+    def test_desactiva_opciones_vencidas_revocadas_cerradas_reasignadas_o_suspendidas(self):
+        for condicion in ('vencida', 'revocada', 'cerrada', 'reasignada', 'suspendida'):
+            with self.subTest(condicion=condicion):
+                acceso = self.conceder(self.raiz, self.fragua, ['auditoria'])
+                self.assertTrue(self.habilitadas()['la-fragua'])
+                if condicion == 'vencida':
+                    AccesoSoporte.objects.using('central').filter(pk=acceso.pk).update(
+                        decidido_en=timezone.now() - timedelta(hours=2), expira_en=timezone.now() - timedelta(hours=1))
+                elif condicion == 'revocada':
+                    AccesoSoporte.objects.using('central').filter(pk=acceso.pk).update(estado='revocado')
+                elif condicion == 'cerrada':
+                    AtencionSoporte.objects.using('central').filter(pk=acceso.atencion_id).update(estado='cerrada')
+                elif condicion == 'reasignada':
+                    AtencionSoporte.objects.using('central').filter(pk=acceso.atencion_id).update(tecnico=self.plataforma)
+                else:
+                    type(self.fragua).objects.using('central').filter(pk=self.fragua.pk).update(activa=False)
+                self.assertFalse(self.habilitadas()['la-fragua'])
+                respuesta = self.raiz_web.get('/sistema/auditoria/', {'empresa': 'la-fragua'})
+                self.assertContains(respuesta, 'Necesitas permiso para esta consulta', status_code=403)
+                type(self.fragua).objects.using('central').filter(pk=self.fragua.pk).update(activa=True)
+
+    def test_enlaces_directos_denegados_conservan_403_registro_y_no_leen_empresas(self):
+        for ruta in ('', '1/', 'exportar/', 'reporte/'):
+            with self.subTest(ruta=ruta):
+                antes = Auditoria.objects.using('central').filter(accion='ACCESS_DENIED').count()
+                with self.assertNumQueries(0, using='ferreteria'), self.assertNumQueries(0, using='repuestos'):
+                    respuesta = self.raiz_web.get('/sistema/auditoria/' + ruta, {'empresa': 'la-fragua', 'search': 'TEXTO PRIVADO'})
+                self.assertContains(respuesta, 'Necesitas permiso para esta consulta', status_code=403)
+                self.assertContains(respuesta, 'href="/sistema/atenciones/"', status_code=403)
+                self.assertContains(respuesta, 'href="/sistema/auditoria/"', status_code=403)
+                self.assertNotContains(respuesta, 'TEXTO PRIVADO', status_code=403)
+                self.assertIn('no-store', respuesta['Cache-Control'])
+                self.assertEqual(Auditoria.objects.using('central').filter(accion='ACCESS_DENIED').count(), antes + 1)
+
+    def test_permiso_vigente_abre_historial_y_exportar_exige_permiso_adicional(self):
+        acceso = self.conceder(self.raiz, self.fragua, ['auditoria'])
+        crear_evento(alias='ferreteria', accion='UPDATE', modelo='Producto', descripcion='EVENTO SOLO FRAGUA')
+        params = {'empresa': 'la-fragua', 'atencion': str(acceso.atencion_id)}
+        pagina = self.raiz_web.get('/sistema/auditoria/', params)
+        self.assertContains(pagina, 'EVENTO SOLO FRAGUA')
+        self.assertEqual(pagina.context['acceso_soporte'].pk, acceso.pk)
+        self.assertContains(pagina, '<input type="hidden" name="empresa" value="la-fragua">', html=True)
+        for ruta in ('exportar/', 'reporte/'):
+            respuesta = self.raiz_web.get('/sistema/auditoria/' + ruta, params)
+            self.assertContains(respuesta, 'Las exportaciones requieren además permiso de exportación.', status_code=403)
+            self.assertNotContains(respuesta, 'EVENTO SOLO FRAGUA', status_code=403)
+            self.assertIsNone(respuesta.context['acceso_soporte'])
+            self.assertIsNone(respuesta.context['empresa_seleccionada'])
 
 
 @override_settings(PASSWORD_HASHERS=['django.contrib.auth.hashers.MD5PasswordHasher'], TIME_ZONE='America/Santiago')
