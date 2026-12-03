@@ -182,10 +182,16 @@ class ContenidoIndependienteTests(TestCase):
         self.assertEqual(cliente.get(self.contenido).status_code, 404)
 
     def test_correo_guardado_tiene_presupuesto_de_consultas_y_no_descarga_remota(self):
-        with CaptureQueriesContext(connections['central']) as consultas:
+        with patch('esquema_multiempresa.contacto.ClienteZoho') as externo, CaptureQueriesContext(connections['central']) as consultas:
             respuesta = self.cliente.get(self.ruta)
         self.assertEqual(respuesta.status_code, 200)
-        self.assertLessEqual(len(consultas), 9)
+        externo.assert_not_called()
+        # La revocación de sesiones añade una lectura necesaria por petición.
+        # Mantener el presupuesto anterior para el resto de las consultas sin
+        # permitir que se omita la comprobación de sesión vigente.
+        sesiones = [q for q in consultas.captured_queries if 'FROM "sesiones"' in q['sql']]
+        self.assertEqual(len(sesiones), 1)
+        self.assertLessEqual(len(consultas) - len(sesiones), 9)
         con_buzon = [q for q in consultas.captured_queries if 'FROM "buzon_contacto"' in q['sql']]
         self.assertEqual(len(con_buzon), 1)
 
